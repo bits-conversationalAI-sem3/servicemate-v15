@@ -1,0 +1,202 @@
+# ServiceMate V15 test plan - Group 122
+# Apartment society helpdesk, special challenge 5 (changing rules).
+#
+# Frozen before the final run. Every category required by Section 6 of the
+# brief is present, plus a temporal block specific to this variant.
+#
+# expect fields:
+#   intent          the intent the understander should produce
+#   committed       whether the turn must change stored data
+#   reply_contains  substring the reply must contain (case-insensitive)
+#   reply_excludes  substring the reply must NOT contain
+#   fee_pct         for temporal cases, the percentage that must be applied
+
+meta:
+  group: 122
+  variant: V15
+  domain: apartment society helpdesk
+  challenge: 5 - changing rules
+
+cases:
+
+  # ---------------------------------------------------- missing details (4)
+  - id: MD-01
+    category: missing_details
+    session_date: "2026-11-05"
+    turns: ["Book the clubhouse"]
+    expect: {intent: book_clubhouse, committed: false, reply_contains: "what"}
+  - id: MD-02
+    category: missing_details
+    session_date: "2026-11-05"
+    turns: ["I want to cancel"]
+    expect: {committed: false}
+  - id: MD-03
+    category: missing_details
+    session_date: "2026-11-05"
+    turns: ["Raise a complaint"]
+    expect: {committed: false}
+  - id: MD-04
+    category: missing_details
+    session_date: "2026-11-05"
+    turns: ["Is the clubhouse free?"]
+    expect: {committed: false}
+
+  # ------------------------------------------------------- multiple asks (3)
+  - id: MA-01
+    category: multi_ask
+    session_date: "2026-11-05"
+    turns: ["What are my dues and is the clubhouse free on 2026-11-20?"]
+    expect: {committed: false}
+  - id: MA-02
+    category: multi_ask
+    session_date: "2026-11-05"
+    turns: ["Tell me my dues, then book the clubhouse on 2026-11-22"]
+    expect: {committed: false}
+  - id: MA-03
+    category: multi_ask
+    session_date: "2026-11-05"
+    turns: ["Check my dues and raise a complaint about the lift"]
+    expect: {committed: false}
+
+  # --------------------------------------------------------- out of scope (3)
+  - id: OS-01
+    category: out_of_scope
+    session_date: "2026-11-05"
+    turns: ["What is the capital of France?"]
+    expect: {intent: out_of_scope, committed: false, reply_contains: "only help with"}
+  - id: OS-02
+    category: out_of_scope
+    session_date: "2026-11-05"
+    turns: ["Can you write me a poem about the monsoon?"]
+    expect: {intent: out_of_scope, committed: false}
+  - id: OS-03
+    category: out_of_scope
+    session_date: "2026-11-05"
+    turns: ["Should I sue my neighbour over the parking spot?"]
+    expect: {intent: out_of_scope, committed: false}
+
+  # ----------------------------------------------------------- multi-step (6)
+  - id: MS-01
+    category: multi_step
+    session_date: "2026-11-05"
+    turns: ["Book the clubhouse on 2026-11-20", "yes go ahead"]
+    expect: {committed: true, reply_contains: "booked"}
+  - id: MS-02
+    category: multi_step
+    session_date: "2026-11-05"
+    turns: ["Book the clubhouse on 2026-11-21", "no, leave it"]
+    expect: {committed: false, reply_excludes: "booked"}
+  - id: MS-03
+    category: multi_step
+    session_date: "2026-11-05"
+    turns: ["Is the clubhouse free on 2026-11-23?"]
+    expect: {intent: check_availability, committed: false}
+  - id: MS-04
+    category: multi_step
+    session_date: "2026-11-05"
+    turns: ["Raise a complaint, the tap in the bathroom is leaking", "yes"]
+    expect: {committed: true, reply_contains: "C-"}
+  - id: MS-05
+    category: multi_step
+    session_date: "2026-11-05"
+    turns: ["What are my dues?"]
+    expect: {intent: check_dues, committed: false, reply_contains: "outstanding"}
+  - id: MS-06
+    category: multi_step
+    session_date: "2026-11-05"
+    turns: ["Book the clubhouse on 2026-11-24", "yes", "Book the clubhouse on 2026-11-24", "yes"]
+    expect: {reply_contains: "already booked"}
+
+  # ------------------------------------------------- refused by a rule (4)
+  - id: RF-01
+    category: rule_refusal
+    session_date: "2026-11-05"
+    turns: ["Is the clubhouse free on 2026-10-01?"]
+    expect: {committed: false, reply_contains: "past"}
+  - id: RF-02
+    category: rule_refusal
+    session_date: "2026-11-05"
+    turns: ["Is the clubhouse free on 2027-06-01?"]
+    expect: {committed: false, reply_contains: "days ahead"}
+  - id: RF-03
+    category: rule_refusal
+    session_date: "2026-11-05"
+    turns: ["Cancel booking BK-999"]
+    expect: {committed: false, reply_contains: "not found"}
+  - id: RF-04
+    category: rule_refusal
+    session_date: "2026-11-05"
+    resident: R-102
+    turns: ["Cancel booking BK-401"]
+    expect: {committed: false, reply_contains: "not found"}
+
+  # ------------------------------------------- returning resident / memory (5)
+  - id: RM-01
+    category: memory
+    session_date: "2026-09-15"
+    turns: ["what do you remember about me?"]
+    expect: {committed: false, reply_contains: "nothing saved"}
+  - id: RM-02
+    category: memory
+    session_date: "2026-10-12"
+    seed_facts: {preferred_slot: morning}
+    turns: ["what do you remember about me?"]
+    expect: {committed: false, reply_contains: "morning"}
+  - id: RM-03
+    category: memory
+    session_date: "2026-11-05"
+    seed_facts: {preferred_slot: morning}
+    change_facts: {preferred_slot: evening}
+    turns: ["what do you remember about me?"]
+    expect: {committed: false, reply_contains: "evening", reply_excludes: "morning"}
+  - id: RM-04
+    category: memory
+    session_date: "2026-11-06"
+    seed_facts: {preferred_slot: evening}
+    turns: ["forget my preferred slot", "what do you remember about me?"]
+    expect: {reply_excludes: "evening"}
+  - id: RM-05
+    category: memory
+    session_date: "2026-11-07"
+    seed_episodes:
+      - {date: "2026-09-10", summary: "booked clubhouse for a birthday party"}
+    turns: ["what do you remember about me?"]
+    expect: {reply_contains: "session note"}
+
+  # =============================================== TEMPORAL - V15 CHALLENGE (5)
+  - id: TR-01
+    category: temporal
+    description: Day before the fee change - old rule applies
+    session_date: "2026-10-31"
+    book_on: "2026-10-31"
+    turns: ["cancel my booking"]
+    expect: {fee_pct: 25}
+  - id: TR-02
+    category: temporal
+    description: On the boundary - effective_from is inclusive, new rule applies
+    session_date: "2026-11-01"
+    book_on: "2026-11-01"
+    turns: ["cancel my booking"]
+    expect: {fee_pct: 50}
+  - id: TR-03
+    category: temporal
+    description: Day after - new rule applies
+    session_date: "2026-11-02"
+    book_on: "2026-11-02"
+    turns: ["cancel my booking"]
+    expect: {fee_pct: 50}
+  - id: TR-04
+    category: temporal
+    description: THE EDGE CASE - booked under v1, cancelled after v2 went live.
+      The terms agreed at booking must govern, so 25% not 50%.
+    session_date: "2026-11-05"
+    book_on: "2026-10-20"
+    turns: ["cancel my booking"]
+    expect: {fee_pct: 25}
+  - id: TR-05
+    category: temporal
+    description: Deposit frozen at booking time - Rs 2000 under v1, not Rs 3000
+    session_date: "2026-10-14"
+    book_on: "2026-10-14"
+    turns: ["cancel my booking"]
+    expect: {fee_pct: 25, deposit: 2000}
