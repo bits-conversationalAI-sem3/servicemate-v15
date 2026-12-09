@@ -6,3 +6,4 @@ PyYAML>=6,<7
 python-dotenv>=1,<2
 pytest>=8,<10
 # Optional embedding retriever: install sentence-transformers separately.
+
