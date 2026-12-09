@@ -1,5 +1,4 @@
-# ServiceMate V15 — milestone A
-AI-assisted reconstruction from the verified project, not individual authorship evidence. Read-only foundation; later patches add tools, conversation and evaluation.
+# ServiceMate V15 — milestone 1
 
 ```bash
 python3 -m venv .venv
