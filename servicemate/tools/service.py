@@ -117,6 +117,20 @@ def get_complaint_status(args: ComplaintIdArgs, ctx: SessionContext) -> ToolResu
     return ToolResult.success(dict(row))
 
 
+class PreferenceArgs(BaseModel):
+    fact_key: str = Field(pattern=r"^preferred_slot$")
+    fact_value: str = Field(pattern=r"^(morning|evening)$")
+
+@tool("save_preference", mutating=True, args_model=PreferenceArgs,
+      description="Save a consented clubhouse time preference.")
+def save_preference(args, ctx):
+    from servicemate.memory.long_term import LongTermMemory
+    mem = LongTermMemory(ctx.conn, ctx.resident_id, logger=ctx.logger)
+    if any(f.key == args.fact_key and f.value == args.fact_value for f in mem.facts()):
+        return ToolResult.fail("that preference is already saved")
+    mem.save_fact(args.fact_key, args.fact_value, consented=True)
+    return ToolResult.success({"key": args.fact_key, "value": args.fact_value}, committed=True)
+
 @tool("current_rules", mutating=False, args_model=NoArgs,
       description="Current society policy as of the session date.")
 def current_rules(args, ctx):
