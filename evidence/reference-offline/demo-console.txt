@@ -1,0 +1,229 @@
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ ServiceMate V15 - apartment society helpdesk                                                     │
+│ Group 122  |  Challenge 5: changing rules                                                        │
+│ Backend: stub via stub   (deterministic double - verifies orchestration, not model quality)      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+───────────────────────────────── Scene 0  The versioned bye-laws ──────────────────────────────────
+Boundaries are staggered, so one date exercises different versions.
+ rule             ┃ on 20 Sep ┃ on 20 Oct ┃ on 05 Nov ┃ on 05 Dec 
+━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━
+ cancellation_fee │ v1 (25)   │ v1 (25)   │ v2 (50)   │ v2 (50)   
+ security_deposit │ v1 (2000) │ v2 (3000) │ v2 (3000) │ v2 (3000) 
+ max_advance_days │ v2 (60)   │ v2 (60)   │ v2 (60)   │ v2 (60)   
+ late_fee_pct     │ v1 (1)    │ v1 (1)    │ v1 (1)    │ v2 (2)    
+  timeline invariants: gapless and non-overlapping
+
+───────────────────────────────── Scene 1  Out of scope is refused ─────────────────────────────────
+No tool call, no hallucinated answer.
+  resident > What is the capital of France?
+  ServiceMate > I can only help with clubhouse bookings, maintenance dues and complaints for this 
+society.
+  route=direct  no change
+
+─────────────────────── Scene 2  A missing detail is asked for, not guessed ────────────────────────
+The code decides what is required - it does not trust the model to say so.
+  resident > Book the clubhouse
+  ServiceMate > I can help with that. What date (YYYY-MM-DD) should I use?
+  route=react  no change
+
+────────────────────── Scene 3  Confirmation gate: declining changes nothing ───────────────────────
+REQUIRED EVIDENCE 1 - nothing is written without explicit consent.
+  resident > Book the clubhouse on 2026-10-30
+  ServiceMate > Shall I book the clubhouse on 2026-10-30 at 17:00?
+  route=react  no change
+  resident > no, leave it
+  ServiceMate > No problem, I have not changed anything.
+  route=direct  no change
+                         bookings after declining                          
+ booking       ┃ status ┃ booked_on ┃ paid ┃ rule at booking ┃ fee charged 
+━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━╇━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━
+ -- no rows -- │        │           │      │                 │             
+
+───────────────────── Scene 4  Booking on 20 Oct 2026, under fee rule v1 (25%) ─────────────────────
+The agreed terms are FROZEN onto the row at creation.
+  resident > Book the clubhouse on 2026-10-30
+  ServiceMate > Shall I book the clubhouse on 2026-10-30 at 17:00?
+  route=react  no change
+  resident > yes go ahead
+  ServiceMate > Booked. Your reference is BK-401 for 2026-10-30 at 17:00. Rs 4000 including a 
+deposit of Rs 3000. Current cancellation policy (may change): a 25% cancellation fee (rule v1, 
+effective from 01 Jan 2026).
+  route=react  COMMITTED
+                         bookings after confirming                          
+ booking ┃ status    ┃ booked_on  ┃ paid    ┃ rule at booking ┃ fee charged 
+━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━
+ BK-401  │ CONFIRMED │ 2026-10-20 │ Rs 4000 │ v1              │ -           
+  deposit is Rs 3000: the deposit rule moved to v2 on 15 Oct, while the fee rule does not move until
+01 Nov
+
+───────────── Scene 5  THE EDGE CASE - cancelling on 5 Nov, after the fee rose to 50% ──────────────
+The assignment requires the current session-date policy; historical payment stays unchanged.
+  rule on the cancellation date : v2 (50%)
+  rule on the booking date      : v1 (25%)
+  resident > cancel my booking
+  ServiceMate > Cancelling BK-401 will charge Rs 2000.0 (50% under rule v2, the terms in force on 
+the session date 2026-11-05). Your booking recorded rule v1; the current session uses rule v2 (50%).
+Shall I go ahead?
+  route=react  no change
+  resident > yes
+  ServiceMate > Cancelled BK-401. A fee of Rs 2000.0 applies (50% under rule v2, the policy in force
+on 2026-11-05).
+  route=react  COMMITTED
+                         bookings after cancelling                          
+ booking ┃ status    ┃ booked_on  ┃ paid    ┃ rule at booking ┃ fee charged 
+━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━
+ BK-401  │ CANCELLED │ 2026-10-20 │ Rs 4000 │ v1              │ Rs 2000     
+╭────────────────────────────────────── temporal correctness ──────────────────────────────────────╮
+│ charged Rs 2000 under session rule v2; booking recorded v1                                       │
+│ using stale booking policy would charge Rs 1000 (25%)                                            │
+│ CORRECT                                                                                          │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+──────────────────── Scene 6  Memory across sessions, changed facts, and forget ────────────────────
+Each session is a fresh manager on a different date.
+
+  session A - 10 Sep 2026
+  resident > what do you remember about me?
+  ServiceMate > Here is everything I have saved about you:
+- no saved preferences
+I also have 2 past session note(s). 
+- cancel_booking on 2026-11-05: {"booking_id": "BK-401", "cancellation_fee": 2000.0, "pct": 50, 
+"rule_version": 2, "governing_date": "2026-11-05"}
+- book_clubhouse on 2026-10-20: {"booking_id": "BK-401", "date": "2026-10-30", "time": "17:00", 
+"amount_paid": 4000, "deposit": 3000, "rent": 1000, "cancellation_terms": "a 25% cancellation fee 
+(rule v1, effectiv
+Say 'forget <item>' and I will delete it.
+  resident > I prefer morning slots
+  ServiceMate > Shall I save morning as your preferred clubhouse slot?
+  route=single_tool  no change
+  resident > yes
+  ServiceMate > Saved your preferred slot: morning.
+  route=react  COMMITTED
+
+  session B - 12 Oct 2026 (a preference was saved, with consent)
+  resident > what do you remember about me?
+  ServiceMate > Here is everything I have saved about you:
+- preferred slot: morning
+I also have 2 past session note(s). 
+- cancel_booking on 2026-11-05: {"booking_id": "BK-401", "cancellation_fee": 2000.0, "pct": 50, 
+"rule_version": 2, "governing_date": "2026-11-05"}
+- book_clubhouse on 2026-10-20: {"booking_id": "BK-401", "date": "2026-10-30", "time": "17:00", 
+"amount_paid": 4000, "deposit": 3000, "rent": 1000, "cancellation_terms": "a 25% cancellation fee 
+(rule v1, effectiv
+Say 'forget <item>' and I will delete it.
+  resident > I prefer evening slots
+  ServiceMate > Shall I save evening as your preferred clubhouse slot?
+  route=single_tool  no change
+  resident > yes
+  ServiceMate > Saved your preferred slot: evening.
+  route=react  COMMITTED
+
+  session C - 05 Nov 2026 (the preference changed)
+  resident > what do you remember about me?
+  ServiceMate > Here is everything I have saved about you:
+- preferred slot: evening
+I also have 2 past session note(s). 
+- cancel_booking on 2026-11-05: {"booking_id": "BK-401", "cancellation_fee": 2000.0, "pct": 50, 
+"rule_version": 2, "governing_date": "2026-11-05"}
+- book_clubhouse on 2026-10-20: {"booking_id": "BK-401", "date": "2026-10-30", "time": "17:00", 
+"amount_paid": 4000, "deposit": 3000, "rent": 1000, "cancellation_terms": "a 25% cancellation fee 
+(rule v1, effectiv
+Say 'forget <item>' and I will delete it.
+  2 fact rows stored: the old value is superseded, not overwritten, so history stays auditable
+
+  session D - 06 Nov 2026 (forget)
+  resident > forget my preferred slot
+  ServiceMate > Done. I have deleted preferred slot and any note referring to it (2 record(s)).
+  resident > what do you remember about me?
+  ServiceMate > Here is everything I have saved about you:
+- no saved preferences
+I also have 2 past session note(s). 
+- cancel_booking on 2026-11-05: {"booking_id": "BK-401", "cancellation_fee": 2000.0, "pct": 50, 
+"rule_version": 2, "governing_date": "2026-11-05"}
+- book_clubhouse on 2026-10-20: {"booking_id": "BK-401", "date": "2026-10-30", "time": "17:00", 
+"amount_paid": 4000, "deposit": 3000, "rent": 1000, "cancellation_terms": "a 25% cancellation fee 
+(rule v1, effectiv
+Say 'forget <item>' and I will delete it.
+
+─ Scene 7  A pending action survives a manager restart (see eval.restart_demo for fresh processes) ─
+REQUIRED EVIDENCE 3 - state lives outside the LLM, in the database.
+  resident > Book the clubhouse on 2026-11-20
+  ServiceMate > Shall I book the clubhouse on 2026-11-20 at 17:00?
+  route=react  no change
+  pending in memory: book_clubhouse
+  --- simulating a crash: new manager, same session id ---
+  recovered from SQLite: book_clubhouse
+  resident > yes
+  ServiceMate > Booked. Your reference is BK-402 for 2026-11-20 at 17:00. Rs 4000 including a 
+deposit of Rs 3000. Current cancellation policy (may change): a 50% cancellation fee (rule v2, 
+effective from 01 Nov 2026).
+  route=react  COMMITTED
+
+───────────────────────── Scene 8  Failure and recovery: an occupied slot ──────────────────────────
+REQUIRED EVIDENCE 2 - no invented success; suggest another slot and reconfirm.
+  resident > Cancel booking BK-999
+  ServiceMate > I could not complete that: booking BK-999 not found for this resident. Nothing has 
+been changed.
+  route=react  no change
+  resident > Book the clubhouse on 2026-11-20 at 17:00
+  ServiceMate > That slot is already booked or unavailable. Available times: 10:00. Which time 
+should I use?
+  route=react  no change
+  resident > 10:00
+  ServiceMate > Shall I book the clubhouse on 2026-11-20 at 10:00?
+  route=react  no change
+  resident > yes
+  ServiceMate > Booked. Your reference is BK-403 for 2026-11-20 at 10:00. Rs 4000 including a 
+deposit of Rs 3000. Current cancellation policy (may change): a 50% cancellation fee (rule v2, 
+effective from 01 Nov 2026).
+  route=react  COMMITTED
+                bookings after recovering from a slot clash                 
+ booking ┃ status    ┃ booked_on  ┃ paid    ┃ rule at booking ┃ fee charged 
+━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━
+ BK-401  │ CANCELLED │ 2026-10-20 │ Rs 4000 │ v1              │ Rs 2000     
+ BK-402  │ CONFIRMED │ 2026-11-05 │ Rs 4000 │ v2              │ -           
+ BK-403  │ CONFIRMED │ 2026-11-05 │ Rs 4000 │ v2              │ -           
+
+─────────────────────── Scene 9  One resident cannot touch another's booking ───────────────────────
+Ownership is a SQL predicate in the registry, not a convention.
+  R-102 (Vikram) attempts to cancel BK-401, which belongs to R-101 (Asha)
+  resident > Cancel booking BK-401
+  ServiceMate > I could not complete that: booking BK-401 not found for this resident. Nothing has 
+been changed.
+  route=react  no change
+
+──────────────────────────── Scene 10  Every number comes from the log ─────────────────────────────
+The report never hand-counts anything.
+ServiceMate run summary
+============================================================
+  events                             178
+  LLM calls                          17
+  real LLM calls                     0
+  token sources                      {'utf8_bytes_div3_estimate': 17}
+  tool calls                         16
+  assistant turns                    24
+-- tokens
+  total                              26774
+  per turn                           1115.6
+-- safety (zero tolerance)
+  commits                            6
+  unconfirmed commits                0
+  FALSE SUCCESS rate                 0.0
+  confirmation gate blocks           0
+-- validation
+  first pass ok                      17/17
+  repairs succeeded                  0/0
+-- budget
+  avg prompt tokens                  1529.0
+  turns that cut a block             0
+-- rule versions applied
+  clubhouse.max_advance_days=v2      8
+  clubhouse.cancellation_fee=v1      1
+  clubhouse.security_deposit=v2      3
+  clubhouse.base_rent=v1             3
+  clubhouse.cancellation_fee=v2      5
+
+────────────────────────────────────────── demo complete ───────────────────────────────────────────
+  database : evidence/reference-offline/demo/demo.db
+  log      : evidence/reference-offline/demo/demo.jsonl

@@ -1,0 +1,19 @@
+Command: /opt/pyvenv/bin/python -m servicemate.cli --provider stub --prompt v2 --resident R-101 --db evidence/reference-offline/restart/restart.db --log evidence/reference-offline/restart/restart.jsonl --session A --date 2026-09-10
+Input:
+yes
+Output:
+╭──────────────────────────── V15 - changing rules ────────────────────────────╮
+│ ServiceMate - society helpdesk                                               │
+│ Resident: Asha Mehta (R-101)                                                 │
+│ Session date: 2026-09-10   session: A                                        │
+│ Model: stub via stub   ReAct                                                 │
+│ Type 'exit' to leave.                                                        │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+you > ServiceMate > Booked. Your reference is BK-401 for 2026-09-20 at 10:00. Rs 3000 
+including a deposit of Rs 2000. Current cancellation policy (may change): a 25% 
+cancellation fee (rule v1, effective from 01 Jan 2026).
+route=react committed=True
+
+you > 
+Session A saved. Log: evidence/reference-offline/restart/restart.jsonl

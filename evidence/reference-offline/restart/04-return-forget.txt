@@ -1,0 +1,28 @@
+Command: /opt/pyvenv/bin/python -m servicemate.cli --provider stub --prompt v2 --resident R-101 --db evidence/reference-offline/restart/restart.db --log evidence/reference-offline/restart/restart.jsonl --session C --date 2026-11-05
+Input:
+what do you remember about me?
+forget my preferred slot
+Output:
+╭──────────────────────────── V15 - changing rules ────────────────────────────╮
+│ ServiceMate - society helpdesk                                               │
+│ Resident: Asha Mehta (R-101)                                                 │
+│ Session date: 2026-11-05   session: C                                        │
+│ Model: stub via stub   ReAct                                                 │
+│ Type 'exit' to leave.                                                        │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+you > ServiceMate > Here is everything I have saved about you:
+- preferred slot: evening
+I also have 1 past session note(s). 
+- book_clubhouse on 2026-09-10: {"booking_id": "BK-401", "date": "2026-09-20", 
+"time": "10:00", "amount_paid": 3000, "deposit": 2000, "rent": 1000, 
+"cancellation_terms": "a 25% cancellation fee (rule v1, effectiv
+Say 'forget <item>' and I will delete it.
+route=direct committed=False
+
+you > ServiceMate > Done. I have deleted preferred slot and any note referring to it 
+(2 record(s)).
+route=direct committed=True
+
+you > 
+Session C saved. Log: evidence/reference-offline/restart/restart.jsonl

@@ -1,0 +1,12 @@
+Running react-v2: stub
+react-v2: 30/30
+Running baseline: stub
+baseline: 21/30
+Running confirmation-unoptimized: stub
+confirmation-unoptimized: 30/30
+Running summary-memory: stub
+summary-memory: 30/30
+Running proportional-budget: stub
+proportional-budget: 30/30
+Running recency-retriever: stub
+recency-retriever: 30/30

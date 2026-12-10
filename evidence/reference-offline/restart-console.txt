@@ -1,0 +1,9 @@
+PASS pending action did not write a booking
+PASS pending confirmation and consent
+PASS fresh process commits pending booking
+PASS recalls morning and accepts changed preference
+PASS recalls changed fact
+PASS forgotten preference absent from fresh reply
+PASS exactly one booking persisted
+PASS all preference versions deleted
+PASS saved state does not retain old preference

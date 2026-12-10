@@ -23,6 +23,7 @@ from servicemate.data.db import DEFAULT_DB, init_db
 from servicemate.data.seed_data import seed
 from servicemate.llm.client import LLMClient
 from servicemate.obs.logger import RunLogger
+from servicemate.rules.engine import RuleTimelineError
 
 console = Console()
 
@@ -38,7 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--model", default=None)
     p.add_argument("--provider", default="stub",
                    choices=["ollama", "openai", "stub"])
-    p.add_argument("--prompt", default="v1", choices=["v1", "v2"])
+    p.add_argument("--prompt", default="v2", choices=["v1", "v2"])
     p.add_argument("--short-term", default="window", choices=["window", "summary"])
     p.add_argument("--budget", type=int, default=3000)
     p.add_argument("--budget-policy", default="priority",
@@ -79,6 +80,7 @@ def main(argv=None) -> int:
             f"or run with  [bold]--provider stub[/bold]  for an offline smoke test.",
             title="No model"))
         if args.provider != "stub":
+            conn.close()
             return 1
 
     session_id = args.session or f"S-{uuid.uuid4().hex[:6]}"
@@ -97,7 +99,7 @@ def main(argv=None) -> int:
         use_react=not args.baseline, temperature=args.temperature,
         retriever=RecencyRetriever() if args.retriever == "recency" else None,
         optimize_confirmation=not args.no_confirmation_optimization)
-    except ValueError as exc:
+    except (ValueError, RuleTimelineError) as exc:
         console.print(str(exc), markup=False)
         conn.close()
         return 2

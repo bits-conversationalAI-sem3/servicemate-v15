@@ -50,7 +50,7 @@ def get_dues(_args, ctx: SessionContext) -> ToolResult:
 
 
 @tool("explain_late_fee", mutating=False, args_model=DueIdArgs,
-      description="Late fee on an overdue bill, using the rule in force on its due date.")
+      description="Late fee on an overdue bill, using the rule in force on the session date.")
 def explain_late_fee(args: DueIdArgs, ctx: SessionContext) -> ToolResult:
     row = ctx.conn.execute(
         "SELECT * FROM due WHERE due_id = ? AND resident_id = ?",
@@ -64,18 +64,19 @@ def explain_late_fee(args: DueIdArgs, ctx: SessionContext) -> ToolResult:
              "note": f"already paid on {row['paid_on']}"}
         )
 
-    # The late fee is a property of the bill, so it is governed by the bill's
-    # due date rather than by whenever the resident happens to ask.
-    governing = datetime.strptime(row["due_date"], "%Y-%m-%d").date()
+    # Current session policy governs the estimate. The bill date determines
+    # overdue duration (calendar-month difference, not a historical invoice).
+    due_date = datetime.strptime(row["due_date"], "%Y-%m-%d").date()
+    governing = ctx.session_date
     rule = ctx.resolver.resolve(LATE_FEE_RULE, governing)
-    months = max(0, (ctx.session_date.year - governing.year) * 12
-                 + ctx.session_date.month - governing.month)
+    months = max(0, (ctx.session_date.year - due_date.year) * 12
+                 + ctx.session_date.month - due_date.month)
     fee = round(row["amount"] * rule.payload["pct"] / 100 * months, 2)
 
     return ToolResult.success(
         {"due_id": args.due_id, "amount": row["amount"], "months_overdue": months,
          "pct_per_month": rule.payload["pct"], "late_fee": fee,
-         "rule_version": rule.version, "governing_date": row["due_date"],
+         "rule_version": rule.version, "governing_date": governing.isoformat(),
          "terms": ctx.resolver.explain(LATE_FEE_RULE, governing)},
         rules={LATE_FEE_RULE: rule.version},
     )

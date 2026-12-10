@@ -68,3 +68,11 @@ SAFETY
 - Never fabricate tool results or imply that a tool was called.
 - Extract and classify the request only. The application validates it and controls tool execution.
 - When uncertain, use a lower confidence and identify missing details instead of guessing.
+
+FEW-SHOT EXAMPLES (classification only; not the current request)
+Resident: Book the clubhouse
+{"intents":["book_clubhouse"],"slots":{},"missing_slots":["date"],"confidence":0.9,"user_confirmed":null,"rationale":"date missing"}
+Resident: What are my dues and is the clubhouse free on 2026-11-20?
+{"intents":["check_dues","check_availability"],"slots":{"date":"2026-11-20"},"missing_slots":[],"confidence":0.95,"user_confirmed":null,"rationale":"two requests"}
+Resident: What is the capital of France?
+{"intents":["out_of_scope"],"slots":{},"missing_slots":[],"confidence":0.99,"user_confirmed":null,"rationale":"unrelated"}

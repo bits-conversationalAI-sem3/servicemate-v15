@@ -25,7 +25,7 @@ _FLAT = re.compile(r"\b[A-D]-\d{3}\b")
 def redact(value):
     """Strip personal details. Applied before anything is written."""
     if isinstance(value, str):
-        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}|(?:sha256:)?[a-fA-F0-9]{64}", value):
             return value
         value = _PHONE.sub("[PHONE]", value)
         value = _EMAIL.sub("[EMAIL]", value)

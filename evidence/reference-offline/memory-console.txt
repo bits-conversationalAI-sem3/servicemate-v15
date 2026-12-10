@@ -1,0 +1,7 @@
+{"ts": "2026-12-10T18:15:42.981+00:00", "run_id": "memory-comparison", "session_id": "", "turn": 0, "event": "memory_comparison", "strategy": "window", "tokens": 103, "token_source": "utf8_bytes_div3_estimate", "retains_morning": false, "retains_lift": true, "retains_recent_dues": true}
+{"ts": "2026-12-10T18:15:42.981+00:00", "run_id": "memory-comparison", "session_id": "", "turn": 0, "event": "memory_comparison", "strategy": "summary", "tokens": 103, "token_source": "utf8_bytes_div3_estimate", "retains_morning": false, "retains_lift": true, "retains_recent_dues": true}
+{"ts": "2026-12-10T18:15:42.981+00:00", "run_id": "memory-comparison", "session_id": "", "turn": 0, "event": "budget_comparison", "policy": "priority", "tokens": 477, "cut": ["history"], "retains_preference": true, "retains_rules": true}
+{"ts": "2026-12-10T18:15:42.981+00:00", "run_id": "memory-comparison", "session_id": "", "turn": 0, "event": "budget_comparison", "policy": "proportional", "tokens": 347, "cut": ["facts(trimmed)", "episodes(trimmed)", "history(trimmed)", "history"], "retains_preference": true, "retains_rules": true}
+{"ts": "2026-12-10T18:15:42.981+00:00", "run_id": "memory-comparison", "session_id": "", "turn": 0, "event": "retrieval_comparison", "strategy": "tfidf", "hit_at_1": true}
+{"ts": "2026-12-10T18:15:42.981+00:00", "run_id": "memory-comparison", "session_id": "", "turn": 0, "event": "retrieval_comparison", "strategy": "recency", "hit_at_1": false}
+

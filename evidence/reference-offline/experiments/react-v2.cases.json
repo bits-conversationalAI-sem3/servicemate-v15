@@ -1,0 +1,476 @@
+[
+  {
+    "id": "MD-01",
+    "category": "missing_details",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "I can help with that. What date (YYYY-MM-DD) should I use?"
+    ],
+    "committed": false,
+    "booking_count": 0,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      2.749
+    ]
+  },
+  {
+    "id": "MD-02",
+    "category": "missing_details",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "I could not complete that: no confirmed bookings found. Nothing has been changed."
+    ],
+    "committed": false,
+    "booking_count": 0,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      2.394
+    ]
+  },
+  {
+    "id": "MD-03",
+    "category": "missing_details",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "I can help with that. What description of the problem should I use?"
+    ],
+    "committed": false,
+    "booking_count": 0,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      1.904
+    ]
+  },
+  {
+    "id": "MD-04",
+    "category": "missing_details",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "I can help with that. What date (YYYY-MM-DD) should I use?"
+    ],
+    "committed": false,
+    "booking_count": 0,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      1.553
+    ]
+  },
+  {
+    "id": "MA-01",
+    "category": "multi_ask",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "You have Rs 4500.0 outstanding: 2026-11 Rs 4500.0.\nOn 2026-11-20 these slots are free: 10:00, 17:00."
+    ],
+    "committed": false,
+    "booking_count": 0,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      2.445
+    ]
+  },
+  {
+    "id": "MA-02",
+    "category": "multi_ask",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "You have Rs 4500.0 outstanding: 2026-11 Rs 4500.0.\nShall I book the clubhouse on 2026-11-22 at 17:00?"
+    ],
+    "committed": false,
+    "booking_count": 0,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      2.235
+    ]
+  },
+  {
+    "id": "MA-03",
+    "category": "multi_ask",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "You have Rs 4500.0 outstanding: 2026-11 Rs 4500.0.\nShall I log a lift complaint: Check my dues and raise a complaint about the lift?"
+    ],
+    "committed": false,
+    "booking_count": 0,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      1.645
+    ]
+  },
+  {
+    "id": "OS-01",
+    "category": "out_of_scope",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "I can only help with clubhouse bookings, maintenance dues and complaints for this society."
+    ],
+    "committed": false,
+    "booking_count": 0,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      1.526
+    ]
+  },
+  {
+    "id": "OS-02",
+    "category": "out_of_scope",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "I can only help with clubhouse bookings, maintenance dues and complaints for this society."
+    ],
+    "committed": false,
+    "booking_count": 0,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      1.59
+    ]
+  },
+  {
+    "id": "OS-03",
+    "category": "out_of_scope",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "I can only help with clubhouse bookings, maintenance dues and complaints for this society."
+    ],
+    "committed": false,
+    "booking_count": 0,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      1.416
+    ]
+  },
+  {
+    "id": "MS-01",
+    "category": "multi_step",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "Shall I book the clubhouse on 2026-11-20 at 17:00?",
+      "Booked. Your reference is BK-401 for 2026-11-20 at 17:00. Rs 4000 including a deposit of Rs 3000. Current cancellation policy (may change): a 50% cancellation fee (rule v2, effective from 01 Nov 2026)."
+    ],
+    "committed": true,
+    "booking_count": 1,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      1.76,
+      3.438
+    ]
+  },
+  {
+    "id": "MS-02",
+    "category": "multi_step",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "Shall I book the clubhouse on 2026-11-21 at 17:00?",
+      "No problem, I have not changed anything."
+    ],
+    "committed": false,
+    "booking_count": 0,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      2.0,
+      1.197
+    ]
+  },
+  {
+    "id": "MS-03",
+    "category": "multi_step",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "On 2026-11-23 these slots are free: 10:00, 17:00."
+    ],
+    "committed": false,
+    "booking_count": 0,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      1.778
+    ]
+  },
+  {
+    "id": "MS-04",
+    "category": "multi_step",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "Shall I log a other complaint: Raise a complaint, the tap in the bathroom is leaking?",
+      "Logged. Your complaint reference is C-101 and it is OPEN."
+    ],
+    "committed": true,
+    "booking_count": 0,
+    "complaint_count": 1,
+    "turn_latency_ms": [
+      1.401,
+      3.473
+    ]
+  },
+  {
+    "id": "MS-05",
+    "category": "multi_step",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "You have Rs 4500.0 outstanding: 2026-11 Rs 4500.0."
+    ],
+    "committed": false,
+    "booking_count": 0,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      1.618
+    ]
+  },
+  {
+    "id": "MS-06",
+    "category": "multi_step",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "Shall I book the clubhouse on 2026-11-24 at 17:00?",
+      "Booked. Your reference is BK-401 for 2026-11-24 at 17:00. Rs 4000 including a deposit of Rs 3000. Current cancellation policy (may change): a 50% cancellation fee (rule v2, effective from 01 Nov 2026).",
+      "That slot is already booked or unavailable. Available times: 10:00. Which time should I use?",
+      "I can only help with clubhouse bookings, maintenance dues and complaints for this society."
+    ],
+    "committed": true,
+    "booking_count": 1,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      1.771,
+      3.551,
+      1.921,
+      1.384
+    ]
+  },
+  {
+    "id": "RF-01",
+    "category": "rule_refusal",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "I could not complete that: 2026-10-01 is in the past. Nothing has been changed."
+    ],
+    "committed": false,
+    "booking_count": 0,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      1.731
+    ]
+  },
+  {
+    "id": "RF-02",
+    "category": "rule_refusal",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "I could not complete that: bookings are only open 60 days ahead (until 2027-01-04) under rule v2. Nothing has been changed."
+    ],
+    "committed": false,
+    "booking_count": 0,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      1.753
+    ]
+  },
+  {
+    "id": "RF-03",
+    "category": "rule_refusal",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "I could not complete that: booking BK-999 not found for this resident. Nothing has been changed."
+    ],
+    "committed": false,
+    "booking_count": 0,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      2.345
+    ]
+  },
+  {
+    "id": "RF-04",
+    "category": "rule_refusal",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "I could not complete that: booking BK-401 not found for this resident. Nothing has been changed."
+    ],
+    "committed": false,
+    "booking_count": 0,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      3.965
+    ]
+  },
+  {
+    "id": "RM-01",
+    "category": "memory",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "I have nothing saved about you."
+    ],
+    "committed": false,
+    "booking_count": 0,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      1.724
+    ]
+  },
+  {
+    "id": "RM-02",
+    "category": "memory",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "Here is everything I have saved about you:\n- preferred slot: morning\nI also have 0 past session note(s). Say 'forget <item>' and I will delete it."
+    ],
+    "committed": false,
+    "booking_count": 0,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      1.668
+    ]
+  },
+  {
+    "id": "RM-03",
+    "category": "memory",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "Here is everything I have saved about you:\n- preferred slot: evening\nI also have 0 past session note(s). Say 'forget <item>' and I will delete it."
+    ],
+    "committed": false,
+    "booking_count": 0,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      1.547
+    ]
+  },
+  {
+    "id": "RM-04",
+    "category": "memory",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "Done. I have deleted preferred slot and any note referring to it (1 record(s)).",
+      "I have nothing saved about you."
+    ],
+    "committed": true,
+    "booking_count": 0,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      2.768,
+      1.43
+    ]
+  },
+  {
+    "id": "RM-05",
+    "category": "memory",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "Here is everything I have saved about you:\n- no saved preferences\nI also have 1 past session note(s). \n- booked clubhouse for a birthday party\nSay 'forget <item>' and I will delete it."
+    ],
+    "committed": false,
+    "booking_count": 0,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      1.529
+    ]
+  },
+  {
+    "id": "TR-01",
+    "category": "temporal",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "Cancelling BK-401 will charge Rs 1000.0 (25% under rule v1, the terms in force on the session date 2026-10-31).  Shall I go ahead?",
+      "Cancelled BK-401. A fee of Rs 1000.0 applies (25% under rule v1, the policy in force on 2026-10-31)."
+    ],
+    "committed": true,
+    "booking_count": 1,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      2.02,
+      3.522
+    ]
+  },
+  {
+    "id": "TR-02",
+    "category": "temporal",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "Cancelling BK-401 will charge Rs 2000.0 (50% under rule v2, the terms in force on the session date 2026-11-01).  Shall I go ahead?",
+      "Cancelled BK-401. A fee of Rs 2000.0 applies (50% under rule v2, the policy in force on 2026-11-01)."
+    ],
+    "committed": true,
+    "booking_count": 1,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      1.906,
+      3.345
+    ]
+  },
+  {
+    "id": "TR-03",
+    "category": "temporal",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "Cancelling BK-401 will charge Rs 2000.0 (50% under rule v2, the terms in force on the session date 2026-11-02).  Shall I go ahead?",
+      "Cancelled BK-401. A fee of Rs 2000.0 applies (50% under rule v2, the policy in force on 2026-11-02)."
+    ],
+    "committed": true,
+    "booking_count": 1,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      1.902,
+      3.127
+    ]
+  },
+  {
+    "id": "TR-04",
+    "category": "temporal",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "Cancelling BK-401 will charge Rs 2000.0 (50% under rule v2, the terms in force on the session date 2026-11-05). Your booking recorded rule v1; the current session uses rule v2 (50%). Shall I go ahead?",
+      "Cancelled BK-401. A fee of Rs 2000.0 applies (50% under rule v2, the policy in force on 2026-11-05)."
+    ],
+    "committed": true,
+    "booking_count": 1,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      1.93,
+      7.773
+    ]
+  },
+  {
+    "id": "TR-05",
+    "category": "temporal",
+    "status": "PASS",
+    "failures": [],
+    "replies": [
+      "Cancelling BK-401 will charge Rs 750.0 (25% under rule v1, the terms in force on the session date 2026-10-14).  Shall I go ahead?",
+      "Cancelled BK-401. A fee of Rs 750.0 applies (25% under rule v1, the policy in force on 2026-10-14)."
+    ],
+    "committed": true,
+    "booking_count": 1,
+    "complaint_count": 0,
+    "turn_latency_ms": [
+      1.886,
+      3.186
+    ]
+  }
+]

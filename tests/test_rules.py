@@ -129,3 +129,10 @@ def test_non_open_ended_newest_version_is_detected(resolver):
 def test_explain_names_the_version_and_date(resolver):
     text = resolver.explain("clubhouse.cancellation_fee", date(2026, 11, 5))
     assert "50%" in text and "v2" in text and "01 Nov 2026" in text
+
+
+def test_runtime_overlap_refuses_resolution(resolver):
+    # A policy administrator can edit the timeline after a session started.
+    resolver.conn.execute("UPDATE rule_version SET effective_to='2026-12-01' WHERE rule_id='clubhouse.cancellation_fee' AND version=1")
+    with pytest.raises(RuleTimelineError):
+        resolver.resolve('clubhouse.cancellation_fee', date(2026,11,5))
