@@ -1,0 +1,25 @@
+Command: /opt/pyvenv/bin/python -m servicemate.cli --provider stub --prompt v2 --resident R-101 --db evidence/reference-offline/restart/restart.db --log evidence/reference-offline/restart/restart.jsonl --session A --date 2026-09-10
+Input:
+I prefer morning slots
+yes
+Book the clubhouse on 2026-09-20
+Output:
+╭──────────────────────────── V15 - changing rules ────────────────────────────╮
+│ ServiceMate - society helpdesk                                               │
+│ Resident: Asha Mehta (R-101)                                                 │
+│ Session date: 2026-09-10   session: A                                        │
+│ Model: stub via stub   ReAct                                                 │
+│ Type 'exit' to leave.                                                        │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+you > ServiceMate > Shall I save morning as your preferred clubhouse slot?
+route=single_tool committed=False
+
+you > ServiceMate > Saved your preferred slot: morning.
+route=react committed=True
+
+you > ServiceMate > Shall I book the clubhouse on 2026-09-20 at 10:00?
+route=react committed=False
+
+you > 
+Session A saved. Log: evidence/reference-offline/restart/restart.jsonl

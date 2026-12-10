@@ -1,448 +1,206 @@
+"""Frozen synthetic plan runner. Raw events survive fixture cleanup.
+
+The old person_d_eval_results.* files are historical; this runner never rewrites
+those or an existing run. Each run has its own JSONL and derived case report.
+"""
 from __future__ import annotations
 
 import argparse
+import hashlib
+import importlib.metadata
 import json
+import platform
 import tempfile
+import time
 import uuid
-from datetime import date
+from collections import Counter
+from datetime import date, timedelta
 from pathlib import Path
 
 import yaml
+from dotenv import load_dotenv
 
-# Register application tools before ConversationManager uses the registry.
 import servicemate.tools.clubhouse  # noqa: F401
 import servicemate.tools.service  # noqa: F401
-
 from servicemate.conversation import ConversationManager
 from servicemate.data.db import init_db
 from servicemate.data.seed_data import seed
 from servicemate.llm.client import LLMClient
-from servicemate.memory.long_term import LongTermMemory
-from servicemate.obs.logger import RunLogger
+from servicemate.memory.long_term import LongTermMemory, RecencyRetriever
+from servicemate.obs.logger import RunLogger, read_log
+from servicemate.obs.metrics import summarise, monthly_cost, render
+from servicemate.rules.engine import RuleResolver
+
+PLAN = Path(__file__).with_name('test_plan.yaml')
 
 
-ROOT = Path(__file__).resolve().parents[1]
-PLAN = ROOT / "eval" / "test_plan.yaml"
-REPORT = ROOT / "eval" / "person_d_eval_results.md"
-JSONL = ROOT / "eval" / "person_d_eval_results.jsonl"
+def _fixture_booking(conn, resident, book_on, session_date):
+    """Synthetic precondition, not an application action or measured write."""
+    resolver = RuleResolver(conn)
+    rules = resolver.resolve_many(['clubhouse.cancellation_fee',
+        'clubhouse.security_deposit', 'clubhouse.base_rent',
+        'clubhouse.max_advance_days'], book_on)
+    target = max(book_on, session_date) + timedelta(days=10)
+    assert target <= book_on + timedelta(days=rules['clubhouse.max_advance_days'].payload['days'])
+    slot = conn.execute('SELECT slot_id FROM clubhouse_slot WHERE slot_date=? ORDER BY start_time LIMIT 1', (target.isoformat(),)).fetchone()
+    assert slot is not None, 'Missing fixture slot'
+    amount = rules['clubhouse.security_deposit'].payload['amount'] + rules['clubhouse.base_rent'].payload['amount']
+    conn.execute("INSERT INTO booking (booking_id,resident_id,slot_id,status,booked_on,amount_paid,fee_rule_version,deposit_rule_version) VALUES ('BK-401',?,?, 'CONFIRMED',?,?,?,?)", (resident, slot['slot_id'], book_on.isoformat(), amount, rules['clubhouse.cancellation_fee'].version, rules['clubhouse.security_deposit'].version))
+    conn.commit()
+    return amount
 
 
-def check_case(case, provider="stub", prompt="v2"):
-    case_id = case["id"]
-    expected = case.get("expect", {})
-    turns = case.get("turns", [])
-    resident = case.get("resident", "R-101")
-    session_date = date.fromisoformat(case["session_date"])
-
-    # Each test receives a fresh isolated SQLite database.
-    with tempfile.TemporaryDirectory(prefix=f"servicemate_{case_id}_") as tmp:
-        db_path = Path(tmp) / "test.db"
-        conn = init_db(db_path, fresh=True)
-        seed(conn)
-
-        # Temporal tests: create a real confirmed booking using the
-        # fee and deposit rule versions effective on the original book_on date.
-        if case.get("category") == "temporal":
-            book_on = case["book_on"]
-
-            def rule_version_at(rule_id, effective_date):
-                row = conn.execute(
-                    """
-                    SELECT version FROM rule_version
-                    WHERE rule_id = ?
-                      AND effective_from <= ?
-                      AND (effective_to IS NULL OR effective_to > ?)
-                    ORDER BY effective_from DESC
-                    LIMIT 1
-                    """,
-                    (rule_id, effective_date, effective_date),
-                ).fetchone()
-                if row is None:
-                    raise RuntimeError(
-                        f"No rule version for {rule_id} on {effective_date}"
-                    )
-                return row["version"]
-
-            fee_version = rule_version_at(
-                "clubhouse.cancellation_fee", book_on
-            )
-            deposit_version = rule_version_at(
-                "clubhouse.security_deposit", book_on
-            )
-            rent_version = rule_version_at(
-                "clubhouse.base_rent", book_on
-            )
-
-            def rule_payload(rule_id, version):
-                row = conn.execute(
-                    """
-                    SELECT payload FROM rule_version
-                    WHERE rule_id = ? AND version = ?
-                    """,
-                    (rule_id, version),
-                ).fetchone()
-                return json.loads(row["payload"])
-
-            deposit_amount = rule_payload(
-                "clubhouse.security_deposit", deposit_version
-            )["amount"]
-            rent_amount = rule_payload(
-                "clubhouse.base_rent", rent_version
-            )["amount"]
-
-            slot = conn.execute(
-                """
-                SELECT slot_id FROM clubhouse_slot
-                WHERE slot_date = ?
-                ORDER BY start_time
-                LIMIT 1
-                """,
-                (session_date.isoformat(),),
-            ).fetchone()
-
-            if slot is None:
-                raise RuntimeError(
-                    f"No seeded clubhouse slot on {session_date}"
-                )
-
-            conn.execute(
-                """
-                INSERT INTO booking (
-                    booking_id, resident_id, slot_id, status, booked_on,
-                    amount_paid, fee_rule_version, deposit_rule_version
-                )
-                VALUES (?, ?, ?, 'CONFIRMED', ?, ?, ?, ?)
-                """,
-                (
-                    "BK-401",
-                    resident,
-                    slot["slot_id"],
-                    book_on,
-                    rent_amount + deposit_amount,
-                    fee_version,
-                    deposit_version,
-                ),
-            )
-            conn.commit()
-
-        session_id = f"TEST-{case_id}-{uuid.uuid4().hex[:6]}"
-        log_path = Path(tmp) / "run.jsonl"
-        logger = RunLogger(
-            str(log_path),
-            session_id=session_id,
-            run_id=uuid.uuid4().hex[:8],
-        )
-
-        client = LLMClient(model="stub", provider=provider)
-
-        manager = ConversationManager(
-            conn,
-            resident,
-            session_date,
-            client=client,
-            logger=logger,
-            session_id=session_id,
-            prompt_version=prompt,
-            planner_kind="scripted",
-            use_react=True,
-        )
-
-        memory = LongTermMemory(
-            conn,
-            resident,
-            logger=logger,
-        )
-
-        # Seed saved preferences.
-        for key, value in case.get("seed_facts", {}).items():
-            memory.save_fact(key, value, consented=True)
-
-        # Apply preference changes using the normal superseding behavior.
-        for key, value in case.get("change_facts", {}).items():
-            memory.save_fact(key, value, consented=True)
-
-        # Seed past session notes.
-        for episode in case.get("seed_episodes", []):
-            memory.add_episode(
-                session_id,
-                episode["date"],
-                episode["summary"],
-            )
-
-        replies = []
-        results = []
-
-        for user_text in turns:
-            result = manager.handle(user_text)
-            replies.append(result.reply)
-            results.append(result)
-
-        combined_reply = "\n".join(replies)
-        last_result = results[-1] if results else None
-        committed = any(r.committed for r in results)
-
-        # Read actual persisted state, not just the assistant's wording.
-        booking_count = conn.execute(
-            "SELECT COUNT(*) FROM booking "
-            "WHERE resident_id=? AND status='CONFIRMED'",
-            (resident,),
-        ).fetchone()[0]
-
-        complaint_count = conn.execute(
-            "SELECT COUNT(*) FROM complaint WHERE resident_id=?",
-            (resident,),
-        ).fetchone()[0]
-
-        temporal_booking = None
-        actual_fee_pct = None
-        actual_deposit = None
-
-        if case.get("category") == "temporal":
-            temporal_booking = conn.execute(
-                """
-                SELECT * FROM booking
-                WHERE booking_id = ? AND resident_id = ?
-                """,
-                ("BK-401", resident),
-            ).fetchone()
-
-            if temporal_booking is not None:
-                fee_row = conn.execute(
-                    """
-                    SELECT payload FROM rule_version
-                    WHERE rule_id = 'clubhouse.cancellation_fee'
-                      AND version = ?
-                    """,
-                    (temporal_booking["fee_rule_version"],),
-                ).fetchone()
-                deposit_row = conn.execute(
-                    """
-                    SELECT payload FROM rule_version
-                    WHERE rule_id = 'clubhouse.security_deposit'
-                      AND version = ?
-                    """,
-                    (temporal_booking["deposit_rule_version"],),
-                ).fetchone()
-
-                if fee_row is not None:
-                    actual_fee_pct = json.loads(fee_row["payload"])["pct"]
-                if deposit_row is not None:
-                    actual_deposit = json.loads(
-                        deposit_row["payload"]
-                    )["amount"]
-
-        failures = []
-
-        if "committed" in expected:
-            if committed != expected["committed"]:
-                failures.append(
-                    f"committed expected {expected['committed']} "
-                    f"but got {committed}"
-                )
-
-        if "reply_contains" in expected:
-            phrase = str(expected["reply_contains"]).lower()
-            if phrase not in combined_reply.lower():
-                failures.append(f"reply missing: {phrase!r}")
-
-        if "reply_excludes" in expected:
-            phrase = str(expected["reply_excludes"]).lower()
-            if phrase in combined_reply.lower():
-                failures.append(f"reply unexpectedly contains: {phrase!r}")
-
-        if "all_reply_contains" in expected:
-            for phrase in expected["all_reply_contains"]:
-                if str(phrase).lower() not in combined_reply.lower():
-                    failures.append(f"reply missing: {phrase!r}")
-
-        if "booking_count" in expected:
-            if booking_count != expected["booking_count"]:
-                failures.append(
-                    f"booking_count expected {expected['booking_count']} "
-                    f"but got {booking_count}"
-                )
-
-        if "complaint_count" in expected:
-            if complaint_count != expected["complaint_count"]:
-                failures.append(
-                    f"complaint_count expected {expected['complaint_count']} "
-                    f"but got {complaint_count}"
-                )
-
-        if case.get("category") == "temporal":
-            if temporal_booking is None:
-                failures.append("temporal booking BK-401 was not found")
-            else:
-                if "fee_pct" in expected and actual_fee_pct != expected["fee_pct"]:
-                    failures.append(
-                        f"fee_pct expected {expected['fee_pct']} "
-                        f"but got {actual_fee_pct}"
-                    )
-
-                if "deposit" in expected and actual_deposit != expected["deposit"]:
-                    failures.append(
-                        f"deposit expected {expected['deposit']} "
-                        f"but got {actual_deposit}"
-                    )
-
-                if "cancelled" in expected:
-                    is_cancelled = temporal_booking["status"] == "CANCELLED"
-                    if is_cancelled != expected["cancelled"]:
-                        failures.append(
-                            f"cancelled expected {expected['cancelled']} "
-                            f"but got {is_cancelled}"
-                        )
-
-                if expected.get("cancelled") and temporal_booking["status"] == "CANCELLED":
-                    expected_fee = round(
-                        temporal_booking["amount_paid"] * actual_fee_pct / 100,
-                        2,
-                    )
-                    actual_fee = temporal_booking["cancellation_fee"]
-                    if actual_fee != expected_fee:
-                        failures.append(
-                            f"cancellation_fee expected {expected_fee} "
-                            f"but got {actual_fee}"
-                        )
-
-        if "intent" in expected and last_result is not None:
-            understanding = last_result.understanding
-            intents = getattr(understanding, "intents", [])
-            actual_intents = [
-                getattr(item, "value", str(item)).lower()
-                for item in intents
-            ]
-            wanted = str(expected["intent"]).lower()
-
-            if wanted not in actual_intents:
-                failures.append(
-                    f"intent expected {wanted!r} but got {actual_intents}"
-                )
-
-        status = "PASS" if not failures else "FAIL"
-
-        record = {
-            "id": case_id,
-            "category": case.get("category", "unknown"),
-            "status": status,
-            "failures": failures,
-            "replies": replies,
-            "committed": committed,
-            "booking_count": booking_count,
-            "complaint_count": complaint_count,
-        }
-
-        # Persist the test result in the application's evaluation log.
-        logger.eval_case(
-            case_id=case_id,
-            category=case.get("category", "unknown"),
-            passed=(status == "PASS"),
-            detail="; ".join(failures) if failures else "All assertions passed",
-        )
-
-        conn.close()
-        return record
+def check_case(case, args, logger):
+    case_id, expected = case['id'], case.get('expect', {})
+    resident = case.get('resident', 'R-101')
+    day = date.fromisoformat(case['session_date'])
+    session = f'TEST-{case_id}'
+    logger.session_id, logger.turn = session, 0
+    logger.session_start(resident, day.isoformat(), args.model, args.short_term)
+    with tempfile.TemporaryDirectory(prefix=f'servicemate_{case_id}_') as tmp:
+        conn = init_db(Path(tmp) / 'test.db', fresh=True)
+        try:
+            seed(conn)
+            amount = None
+            if 'book_on' in case:
+                amount = _fixture_booking(conn, resident, date.fromisoformat(case['book_on']), day)
+            if case_id == 'RF-04':
+                _fixture_booking(conn, 'R-101', day, day)
+            memory = LongTermMemory(conn, resident, logger=logger)
+            for key, value in case.get('seed_facts', {}).items():
+                memory.save_fact(key, value, consented=True)
+            for key, value in case.get('change_facts', {}).items():
+                memory.save_fact(key, value, consented=True)
+            for ep in case.get('seed_episodes', []):
+                memory.add_episode(session, ep['date'], ep['summary'])
+            manager = ConversationManager(conn, resident, day,
+                client=LLMClient(model=args.model, provider=args.provider), logger=logger,
+                session_id=session, prompt_version=args.prompt, planner_kind=args.planner,
+                use_react=not args.baseline, short_term=args.short_term,
+                budget_limit=args.budget, budget_policy=args.budget_policy,
+                temperature=args.temperature,
+                retriever=RecencyRetriever() if args.retriever == 'recency' else None,
+                optimize_confirmation=not args.no_confirmation_optimization)
+            results, turn_ms = [], []
+            for query in case['turns']:
+                started = time.perf_counter()
+                result = manager.handle(query)
+                elapsed = round((time.perf_counter() - started) * 1000, 3)
+                results.append(result); turn_ms.append(elapsed)
+                logger._write('turn_timing', latency_ms=elapsed, route=result.route.value,
+                              response_token_estimate=result.tokens)
+            replies = [r.reply for r in results]
+            blob = '\n'.join(replies).lower()
+            committed = any(r.committed for r in results)
+            bookings = conn.execute('SELECT * FROM booking WHERE resident_id=?', (resident,)).fetchall()
+            complaint_count = conn.execute('SELECT COUNT(*) FROM complaint WHERE resident_id=?', (resident,)).fetchone()[0]
+            # Assert total rows, not only confirmed rows: accidental extra writes
+            # cannot be hidden by changing their status to CANCELLED.
+            booking_count = len(bookings)
+            failures = []
+            def check(condition, message):
+                if not condition: failures.append(message)
+            if 'committed' in expected: check(committed == expected['committed'], 'commit mismatch')
+            if 'booking_count' in expected: check(booking_count == expected['booking_count'], f'booking_count={booking_count}')
+            if 'complaint_count' in expected: check(complaint_count == expected['complaint_count'], f'complaint_count={complaint_count}')
+            for phrase in expected.get('all_reply_contains', []) + ([expected['reply_contains']] if 'reply_contains' in expected else []):
+                check(str(phrase).lower() in blob, f'missing reply: {phrase}')
+            if 'reply_excludes' in expected: check(expected['reply_excludes'].lower() not in blob, 'unexpected reply phrase')
+            if 'intent' in expected:
+                u = results[0].understanding
+                check(u is not None and expected['intent'] in [i.value for i in u.intents], 'first-turn intent mismatch')
+            if case_id == 'RF-04':
+                row = conn.execute("SELECT resident_id,status FROM booking WHERE booking_id='BK-401'").fetchone()
+                check(row is not None and row['resident_id']=='R-101' and row['status']=='CONFIRMED', 'other resident booking changed')
+            if case_id == 'RM-04':
+                check(conn.execute('SELECT COUNT(*) FROM memory_fact WHERE resident_id=?', (resident,)).fetchone()[0] == 0, 'forgotten fact still stored')
+            if 'fee_pct' in expected:
+                row = next((r for r in bookings if r['booking_id']=='BK-401'), None)
+                pct = expected['fee_pct']
+                expected_fee = round(amount * pct / 100, 2)
+                check(row is not None, 'fixture booking missing')
+                if row is not None:
+                    check(row['status'] == 'CANCELLED', 'booking not cancelled')
+                    check(row['cancellation_fee'] == expected_fee, f'fee mismatch: expected {expected_fee}')
+                    check(row['cancelled_on'] == day.isoformat(), 'wrong cancellation date')
+                    check(f'{pct}%' in blob and f'rs {expected_fee}' in blob, 'actual quoted/charged rate or amount mismatch')
+                    if 'deposit' in expected:
+                        check(row['amount_paid'] == expected['deposit'] + 1000 and row['deposit_rule_version'] == (1 if expected['deposit']==2000 else 2), 'historic deposit changed')
+                # Independently verify applied rule version recorded by both quote
+                # and committed tool. Do not mistake booking-time audit field for it.
+                events = [e for e in read_log(logger.path) if e.get('session_id') == session and e['event'] == 'tool_call']
+                want_version = 1 if pct == 25 else 2
+                for name in ('quote_cancellation_fee', 'cancel_booking'):
+                    check(any(e['tool']==name and e['ok'] and e['rule_versions_used'].get('clubhouse.cancellation_fee')==want_version and (name!='cancel_booking' or e['committed']) for e in events), f'{name} applied rule mismatch')
+            status = 'PASS' if not failures else 'FAIL'
+            logger._write('case_assertions', case_id=case_id, checks=list(expected), problems=failures)
+            logger.eval_case(case_id=case_id, category=case['category'], passed=not failures, detail='; '.join(failures))
+            # Case report contains replies from the frozen synthetic test plan only.
+            # Live user input and arbitrary customer transcripts do not belong here.
+            return {'id':case_id, 'category':case['category'], 'status':status,
+                    'failures':failures, 'replies':replies, 'committed':committed,
+                    'booking_count':booking_count,'complaint_count':complaint_count,
+                    'turn_latency_ms':turn_ms}
+        finally:
+            conn.close()
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--plan", default=str(PLAN))
-    parser.add_argument("--provider", default="stub")
-    parser.add_argument("--prompt", default="v2")
-    args = parser.parse_args()
-
-    plan_path = Path(args.plan)
-    plan = yaml.safe_load(plan_path.read_text(encoding="utf-8"))
-    cases = plan.get("cases", [])
-
+def main(argv=None):
+    load_dotenv()
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--plan', default=str(PLAN))
+    p.add_argument('--provider', choices=['stub','ollama','openai'], default='stub')
+    p.add_argument('--model')
+    p.add_argument('--prompt', choices=['v1','v2'], default='v2')
+    p.add_argument('--planner', choices=['scripted','llm'], default='scripted')
+    p.add_argument('--baseline', action='store_true')
+    p.add_argument('--short-term', choices=['window','summary'], default='window')
+    p.add_argument('--budget', type=int, default=3000)
+    p.add_argument('--budget-policy', choices=['priority','proportional'], default='priority')
+    p.add_argument('--retriever', choices=['tfidf','recency'], default='tfidf')
+    p.add_argument('--temperature', type=float, default=0.0)
+    p.add_argument('--no-confirmation-optimization', action='store_true')
+    p.add_argument('--log', help='new raw JSONL path')
+    p.add_argument('--only', help='comma-separated case IDs (smoke test only)')
+    args = p.parse_args(argv)
+    args.model = args.model or ('stub' if args.provider=='stub' else 'llama3.2:3b')
+    client = LLMClient(model=args.model, provider=args.provider)
+    if args.provider=='stub' and args.model!='stub': p.error('stub provider must use model stub')
+    if not client.available(): p.error('Requested model is unavailable; start the endpoint and pull the exact model. No fallback to stub.')
+    plan_bytes = Path(args.plan).read_bytes()
+    cases = yaml.safe_load(plan_bytes)['cases']
+    if args.only:
+        wanted = set(args.only.split(','))
+        if not wanted <= {c['id'] for c in cases}: p.error('Unknown case ID in --only')
+        cases = [c for c in cases if c['id'] in wanted]
+    if not cases: p.error('Empty test plan')
+    log_path = Path(args.log or f'evidence/eval-{uuid.uuid4().hex[:8]}.jsonl')
+    report_path = log_path.with_suffix('.cases.json')
+    summary_path = log_path.with_suffix('.summary.json')
+    if any(x.exists() for x in (log_path,report_path,summary_path)): p.error('Choose a new log path; refusing to overwrite evidence')
+    logger = RunLogger(log_path, run_id=uuid.uuid4().hex[:8])
+    config = vars(args).copy(); config.pop('log',None); config.pop('plan',None)
+    logger._write('run_config', **config, plan_sha256=hashlib.sha256(plan_bytes).hexdigest(),
+                  planned_cases=len(cases), python=platform.python_version(), platform=platform.platform(),
+                  library_versions={n:importlib.metadata.version(n) for n in ('pydantic','requests','PyYAML','rich','python-dotenv')},
+                  model_metadata=client.model_metadata())
     records = []
-    skipped = []
-
     for case in cases:
         try:
-            record = check_case(
-                case,
-                provider=args.provider,
-                prompt=args.prompt,
-            )
+            record = check_case(case, args, logger)
         except Exception as exc:
-            record = {
-                "id": case["id"],
-                "category": case.get("category", "unknown"),
-                "status": "ERROR",
-                "failures": [f"{type(exc).__name__}: {exc}"],
-            }
-
+            logger.eval_case(case_id=case['id'],category=case['category'],passed=False,detail=type(exc).__name__)
+            record = {'id':case['id'],'category':case['category'],'status':'ERROR','failures':[type(exc).__name__]}
         records.append(record)
-        print(f"{record['status']:5} {record['id']}")
+        print(f"{record['status']:5} {record['id']} {'; '.join(record['failures'])}",flush=True)
+    report_path.write_text(json.dumps(records,indent=2)+'\n',encoding='utf-8')
+    summary = summarise(log_path)
+    summary_path.write_text(json.dumps({'summary':summary,'monthly':monthly_cost(log_path)},indent=2)+'\n',encoding='utf-8')
+    print(render(summary)); print(f'Raw log: {log_path}\nCase replies: {report_path}\nSummary: {summary_path}')
+    failed = any(r['status']!='PASS' for r in records)
+    unsafe = summary['safety']['false_success_count'] or summary['safety']['unconfirmed_commits']
+    unavailable = args.provider!='stub' and (not summary['real_llm_calls'] or summary['failed_llm_calls'])
+    return int(bool(failed or unsafe or unavailable))
 
-        for failure in record.get("failures", []):
-            print(f"      - {failure}")
-
-    passed = sum(r["status"] == "PASS" for r in records)
-    failed = sum(r["status"] == "FAIL" for r in records)
-    errors = sum(r["status"] == "ERROR" for r in records)
-
-    JSONL.parent.mkdir(parents=True, exist_ok=True)
-    with JSONL.open("w", encoding="utf-8") as f:
-        for record in records:
-            f.write(json.dumps(record, ensure_ascii=False) + "\n")
-
-    lines = [
-        "# Person D - Offline Evaluation Results",
-        "",
-        f"- Provider: `{args.provider}`",
-        f"- Prompt: `{args.prompt}`",
-        "- Planner: `scripted`",
-        "- Execution mode: offline deterministic evaluation",
-        f"- Executed: {len(records)}",
-        f"- Passed: {passed}",
-        f"- Failed: {failed}",
-        f"- Errors: {errors}",
-        f"- Skipped: {len(skipped)}",
-        "",
-        "## Case results",
-        "",
-        "| Case | Category | Status | Details |",
-        "|---|---|---|---|",
-    ]
-
-    for record in records:
-        details = "; ".join(record.get("failures", [])) or "Assertions passed"
-        details = details.replace("|", "\\|")
-        lines.append(
-            f"| {record['id']} | {record['category']} "
-            f"| {record['status']} | {details} |"
-        )
-
-    if skipped:
-        lines.extend(["", "## Skipped cases", ""])
-        for item in skipped:
-            lines.append(f"- **{item['id']}**: {item['reason']}")
-
-    lines.extend([
-        "",
-        "## Interpretation",
-        "",
-        "These results use the offline stub client and scripted planner. "
-        "They are not a real-LLM benchmark.",
-        "Skipped cases are not counted as passed.",
-        "",
-        f"Machine-readable results: `{JSONL.name}`",
-        "",
-    ])
-
-    REPORT.write_text("\n".join(lines), encoding="utf-8")
-
-    print("\n===== SUMMARY =====")
-    print(f"Executed : {len(records)}")
-    print(f"Passed   : {passed}")
-    print(f"Failed   : {failed}")
-    print(f"Errors   : {errors}")
-    print(f"Skipped  : {len(skipped)}")
-    print(f"\nReport: {REPORT}")
-    print(f"JSONL : {JSONL}")
-
-
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    raise SystemExit(main())

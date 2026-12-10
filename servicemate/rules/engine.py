@@ -5,8 +5,8 @@ valid over a half-open date interval [effective_from, effective_to). Business
 logic must use the version in force on a *governing date*, which is passed in
 explicitly and is never read from the system clock.
 
-Two invariants make this trustworthy, and both are checked at startup rather
-than defended at every call site:
+Two invariants make this trustworthy, and both are checked at startup.
+Resolution also refuses an ambiguous match if a timeline is edited later:
 
   gapless      every date from the first effective_from onwards is covered
   disjoint     no two versions of the same rule overlap
@@ -91,9 +91,11 @@ class RuleResolver:
         """
         if not isinstance(as_of, date):
             raise TypeError(f"as_of must be a date, got {type(as_of).__name__}")
-        for version in self._versions(rule_id):
-            if version.covers(as_of):
-                return version
+        matches = [v for v in self._versions(rule_id) if v.covers(as_of)]
+        if len(matches) > 1:
+            raise RuleTimelineError(f"More than one version of {rule_id!r} is effective on {as_of}")
+        if matches:
+            return matches[0]
         raise RuleNotEffective(f"No version of {rule_id!r} is effective on {as_of}")
 
     def resolve_many(self, rule_ids: list[str], as_of: date) -> dict[str, RuleVersion]:

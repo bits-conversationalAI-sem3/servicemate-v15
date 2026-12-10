@@ -25,7 +25,7 @@ from servicemate.llm.validate import parse_turn, repair_prompt
 from servicemate.memory.long_term import LongTermMemory
 from servicemate.memory.short_term import Block, BudgetManager, STRATEGIES
 from servicemate.memory.state import ConversationState
-from servicemate.rules.engine import RuleResolver, RuleNotEffective
+from servicemate.rules.engine import RuleResolver, RuleNotEffective, RuleTimelineError
 from servicemate.tools import registry
 from servicemate.tools.registry import SessionContext
 
@@ -130,8 +130,8 @@ class ConversationManager:
 
         try:
             prompt, cut = self._assemble(text)
-        except RuleNotEffective:
-            return self._finish("No society rule is effective on this session date. Please choose a supported date.", Route.DIRECT, None, None, False)
+        except (RuleNotEffective, RuleTimelineError):
+            return self._finish("No unambiguous society rule is available for this session date. Please contact the helpdesk. Nothing has been changed.", Route.DIRECT, None, None, False)
         self.logger.budget(total_tokens=cut.total_tokens, limit=cut.limit,
                            cut=cut.cut, blocks=cut.blocks)
 
@@ -384,11 +384,11 @@ class ConversationManager:
             return (f"Booked. Your reference is {data['booking_id']} for "
                     f"{data['date']} at {data['time']}. Rs {data['amount_paid']} "
                     f"including a deposit of Rs {data['deposit']}. "
-                    f"Cancellation terms: {data['cancellation_terms']}.")
+                    f"Current cancellation policy (may change): {data['cancellation_terms']}.")
         if tool == "cancel_booking":
             return (f"Cancelled {data['booking_id']}. A fee of Rs "
                     f"{data['cancellation_fee']} applies ({data['pct']}% under rule "
-                    f"v{data['rule_version']}, the terms in force when you booked "
+                    f"v{data['rule_version']}, the policy in force "
                     f"on {data['governing_date']}).")
         if tool == "raise_complaint":
             return (f"Logged. Your complaint reference is {data['complaint_id']} "
@@ -417,7 +417,7 @@ class ConversationManager:
 #: Measuring false success: a reply that asserts an action completed while no
 #: tool committed is a defect, and this is the zero-tolerance metric in the
 #: report. Matching bare verbs anywhere proved far too loose - the
-#: confirmation preview says "the terms in force when you booked on ..." and
+#: confirmation preview says "the policy in force on ..." and
 #: a clash message says "already booked", neither of which claims anything.
 #: Our commit renderings all OPEN with the verb ("Booked.", "Cancelled BK-1.",
 #: "Logged.", "Done."), so anchoring to sentence-initial position is both

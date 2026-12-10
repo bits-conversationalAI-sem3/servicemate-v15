@@ -25,6 +25,7 @@ def summarise(path: Path | str = DEFAULT_LOG) -> dict:
     prompt_tokens = sum(e["prompt_tokens"] for e in llm)
     completion_tokens = sum(e["completion_tokens"] for e in llm)
     latencies = [e["latency_ms"] for e in llm]
+    turn_latencies = [e["latency_ms"] for e in events if e["event"] == "turn_timing"]
 
     # A reply that claims success while nothing committed is a defect.
     false_success = [t for t in turns if t["claimed_success"] and not t["any_commit"]]
@@ -82,6 +83,7 @@ def summarise(path: Path | str = DEFAULT_LOG) -> dict:
             "p50": int(statistics.median(latencies)) if latencies else 0,
             "max": max(latencies) if latencies else 0,
         },
+        "turn_latency_ms": {"samples":len(turn_latencies), "p50":round(statistics.median(turn_latencies),3) if turn_latencies else None, "p95":sorted(turn_latencies)[min(len(turn_latencies)-1,int(0.95*len(turn_latencies)))] if turn_latencies else None},
         "cost_inr_total": round(sum(e["cost_inr"] for e in llm), 4),
         "by_model": dict(by_model),
         "safety": {

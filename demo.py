@@ -12,8 +12,8 @@ restart) are scenes 3, 8 and 7.
 from __future__ import annotations
 
 import argparse
-import shutil
 import tempfile
+from uuid import uuid4
 from datetime import date
 from pathlib import Path
 
@@ -49,6 +49,7 @@ def mgr(resident: str, day: date, session: str) -> ConversationManager:
     return ConversationManager(
         _state["conn"], resident, day, client=_state["client"],
         logger=_state["log"], session_id=session, planner_kind=_state["planner"],
+        prompt_version="v2",
     )
 
 
@@ -73,7 +74,7 @@ def bookings(resident: str = "R-101") -> list:
 def show_db(label: str) -> None:
     rows = bookings()
     table = Table(title=label, show_edge=False, header_style="bold")
-    for col in ("booking", "status", "booked_on", "paid", "fee rule", "fee charged"):
+    for col in ("booking", "status", "booked_on", "paid", "rule at booking", "fee charged"):
         table.add_column(col)
     if not rows:
         table.add_row("[dim]-- no rows --[/dim]", "", "", "", "", "")
@@ -142,7 +143,7 @@ def scene_book() -> None:
 
 def scene_edge() -> None:
     scene(5, "THE EDGE CASE - cancelling on 5 Nov, after the fee rose to 50%",
-          "A booking is a contract. The terms agreed at booking time govern.")
+          "The assignment requires the current session-date policy; historical payment stays unchanged.")
     resolver = _state["resolver"]
     console.print(f"  rule on the cancellation date : "
                   f"v{resolver.resolve('clubhouse.cancellation_fee', date(2026, 11, 5)).version} (50%)")
@@ -153,11 +154,11 @@ def scene_edge() -> None:
     say(m, "yes")
     show_db("bookings after cancelling")
     row = bookings()[0]
-    expected = round(row["amount_paid"] * 0.25, 2)
+    expected = round(row["amount_paid"] * 0.50, 2)
     ok = row["cancellation_fee"] == expected
     console.print(Panel(
-        f"charged Rs {row['cancellation_fee']:.0f} under rule v{row['fee_rule_version']}\n"
-        f"a naive implementation would charge Rs {row['amount_paid'] * 0.5:.0f} (50%, today's rule)\n"
+        f"charged Rs {row['cancellation_fee']:.0f} under session rule v2; booking recorded v{row['fee_rule_version']}\n"
+        f"using stale booking policy would charge Rs {row['amount_paid'] * 0.25:.0f} (25%)\n"
         f"{'[bold green]CORRECT[/bold green]' if ok else '[bold red]WRONG[/bold red]'}",
         title="temporal correctness", border_style="green" if ok else "red"))
 
@@ -194,7 +195,7 @@ def scene_memory() -> None:
 
 
 def scene_restart() -> None:
-    scene(7, "A pending action survives a process restart",
+    scene(7, "A pending action survives a manager restart (see eval.restart_demo for fresh processes)",
           "REQUIRED EVIDENCE 3 - state lives outside the LLM, in the database.")
     m = mgr("R-101", date(2026, 11, 5), "S-restart")
     say(m, "Book the clubhouse on 2026-11-20")
@@ -209,9 +210,14 @@ def scene_restart() -> None:
 
 
 def scene_failure() -> None:
-    scene(8, "An unknown reference fails honestly",
-          "REQUIRED EVIDENCE 2 - no invented success, and the real reason is surfaced.")
-    say(mgr("R-101", date(2026, 11, 5), "S-8"), "Cancel booking BK-999")
+    scene(8, "Failure and recovery: an occupied slot",
+          "REQUIRED EVIDENCE 2 - no invented success; suggest another slot and reconfirm.")
+    say(mgr("R-101", date(2026, 11, 5), "S-8a"), "Cancel booking BK-999")
+    m = mgr("R-101", date(2026, 11, 5), "S-8b")
+    say(m, "Book the clubhouse on 2026-11-20 at 17:00")
+    say(m, "10:00")
+    say(m, "yes")
+    show_db("bookings after recovering from a slot clash")
 
 
 def scene_isolation() -> None:
@@ -235,20 +241,22 @@ def scene_metrics() -> None:
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--provider", default="stub", choices=["stub", "ollama", "openai"])
-    p.add_argument("--model", default="stub")
+    p.add_argument("--model", default=None)
+    p.add_argument("--out", help="new directory for demo DB and raw log")
     args = p.parse_args()
-
-    for path in (DB, LOG):
-        if path.exists():
-            path.unlink()
-
-    conn = init_db(DB, fresh=True)
-    seed(conn)
+    args.model = args.model or ("stub" if args.provider == "stub" else "llama3.2:3b")
+    global DB, LOG
+    folder = Path(args.out or (Path(tempfile.gettempdir()) / f"servicemate-demo-{uuid4().hex[:8]}"))
+    if folder.exists(): p.error("Choose a new demo directory to preserve prior logs")
     client = LLMClient(model=args.model, provider=args.provider)
     if not client.available():
         console.print(f"[red]{args.provider} is not reachable. Start the endpoint or explicitly choose --provider stub.[/red]")
         return 2
 
+    folder.mkdir(parents=True)
+    DB, LOG = folder / "demo.db", folder / "demo.jsonl"
+    conn = init_db(DB, fresh=True)
+    seed(conn)
     _state.update(conn=conn, client=client, resolver=RuleResolver(conn),
                   log=RunLogger(LOG, session_id="demo", run_id="demo"),
                   planner="scripted")
@@ -269,6 +277,7 @@ def main() -> int:
     console.print()
     console.rule("[bold green]demo complete[/bold green]")
     console.print(f"  database : {DB}\n  log      : {LOG}")
+    conn.close()
     return 0
 
 

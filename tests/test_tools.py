@@ -81,11 +81,11 @@ def test_beyond_advance_horizon_rejected(tmp_path):
 # ============================================================================
 # THE V15 EDGE CASE
 # ============================================================================
-def test_cancellation_fee_uses_rule_in_force_when_booked(tmp_path):
+def test_cancellation_fee_uses_rule_in_force_on_session_date(tmp_path):
     """Book 20 Oct under v1 (25%), cancel 5 Nov when v2 (50%) is live.
 
-    The resident agreed to 25% terms, so they pay 25%. A naive implementation
-    resolves the fee as of the cancellation date and charges double.
+    Section 5.2 requires the rule effective on the session date (50%).
+    Keep historical booking terms for audit, not as the current rate.
     """
     ctx = make_ctx(tmp_path, on=date(2026, 10, 20))
     booked = call("book_clubhouse", {"date": "2026-11-20", "time": "17:00"},
@@ -104,10 +104,11 @@ def test_cancellation_fee_uses_rule_in_force_when_booked(tmp_path):
 
     quote = call("quote_cancellation_fee", {"booking_id": bid}, ctx)
     assert quote.ok
-    assert quote.data["pct"] == 25, "must use the rule agreed at booking time"
-    assert quote.data["rule_version"] == 1
-    assert quote.data["fee"] == round(amount * 0.25, 2)
-    assert "changed to 50%" in quote.data["note"]
+    assert quote.data["pct"] == 50, "must use the current session policy"
+    assert quote.data["rule_version"] == 2
+    assert quote.data["fee"] == round(amount * 0.50, 2)
+    assert "current session uses rule v2" in quote.data["note"]
+    assert quote.data["governing_date"] == "2026-11-05"
 
     cancelled = call("cancel_booking", {"booking_id": bid}, ctx, confirmed=True)
     assert cancelled.ok and cancelled.committed
@@ -158,13 +159,14 @@ def test_double_booking_same_slot_refused(tmp_path):
 
 
 # ------------------------------------------------------------- late fee rule
-def test_late_fee_uses_rule_in_force_on_the_due_date(tmp_path):
-    """D-002 is due 10 Nov 2026, when the late fee was still 1% (v2 starts 1 Dec)."""
+def test_late_fee_uses_rule_in_force_on_session_date(tmp_path):
+    """D-002 was due in November; the December session uses 2%."""
     ctx = make_ctx(tmp_path, resident="R-101", on=date(2026, 12, 10))
     r = call("explain_late_fee", {"due_id": "D-002"}, ctx)
     assert r.ok
-    assert r.data["pct_per_month"] == 1
-    assert r.data["rule_version"] == 1
+    assert r.data["pct_per_month"] == 2
+    assert r.data["rule_version"] == 2
+    assert r.data["late_fee"] == 90.0
 
 
 def test_complaint_needs_no_rules(tmp_path):

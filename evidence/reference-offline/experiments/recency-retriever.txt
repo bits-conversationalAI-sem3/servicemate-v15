@@ -1,0 +1,70 @@
+PASS  MD-01 
+PASS  MD-02 
+PASS  MD-03 
+PASS  MD-04 
+PASS  MA-01 
+PASS  MA-02 
+PASS  MA-03 
+PASS  OS-01 
+PASS  OS-02 
+PASS  OS-03 
+PASS  MS-01 
+PASS  MS-02 
+PASS  MS-03 
+PASS  MS-04 
+PASS  MS-05 
+PASS  MS-06 
+PASS  RF-01 
+PASS  RF-02 
+PASS  RF-03 
+PASS  RF-04 
+PASS  RM-01 
+PASS  RM-02 
+PASS  RM-03 
+PASS  RM-04 
+PASS  RM-05 
+PASS  TR-01 
+PASS  TR-02 
+PASS  TR-03 
+PASS  TR-04 
+PASS  TR-05 
+ServiceMate run summary
+============================================================
+  events                             467
+  LLM calls                          33
+  real LLM calls                     0
+  token sources                      {'utf8_bytes_div3_estimate': 33}
+  tool calls                         39
+  assistant turns                    42
+-- tokens
+  total                              50283
+  per turn                           1197.2
+-- safety (zero tolerance)
+  commits                            8
+  unconfirmed commits                0
+  FALSE SUCCESS rate                 0.0
+  confirmation gate blocks           0
+-- validation
+  first pass ok                      33/33
+  repairs succeeded                  0/0
+-- budget
+  avg prompt tokens                  1476.9
+  turns that cut a block             0
+-- rule versions applied
+  clubhouse.max_advance_days=v2      9
+  clubhouse.cancellation_fee=v2      11
+  clubhouse.security_deposit=v2      2
+  clubhouse.base_rent=v1             2
+  clubhouse.cancellation_fee=v1      6
+-- evaluation
+  pass rate                          30/30 (100%)
+    memory                           5/5
+    missing_details                  4/4
+    multi_ask                        3/3
+    multi_step                       6/6
+    out_of_scope                     3/3
+    rule_refusal                     4/4
+    temporal                         5/5
+Raw log: evidence/reference-offline/experiments/recency-retriever.jsonl
+Case replies: evidence/reference-offline/experiments/recency-retriever.cases.json
+Summary: evidence/reference-offline/experiments/recency-retriever.summary.json

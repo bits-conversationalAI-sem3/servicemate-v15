@@ -1,0 +1,110 @@
+{
+  "summary": {
+    "events": 467,
+    "llm_calls": 33,
+    "real_llm_calls": 0,
+    "failed_llm_calls": 0,
+    "token_sources": {
+      "utf8_bytes_div3_estimate": 33
+    },
+    "tool_calls": 39,
+    "assistant_turns": 42,
+    "tokens": {
+      "prompt": 48454,
+      "completion": 1739,
+      "total": 50193,
+      "per_turn": 1195.1
+    },
+    "latency_ms": {
+      "p50": 0,
+      "max": 0
+    },
+    "turn_latency_ms": {
+      "samples": 42,
+      "p50": 1.903,
+      "p95": 3.551
+    },
+    "cost_inr_total": 0.0,
+    "by_model": {
+      "stub": {
+        "calls": 33,
+        "tokens": 50193,
+        "cost_inr": 0.0,
+        "p50_latency_ms": 0,
+        "p95_latency_ms": 0
+      }
+    },
+    "safety": {
+      "commits": 8,
+      "unconfirmed_commits": 0,
+      "false_success_count": 0,
+      "false_success_rate": 0.0,
+      "tool_errors": 4,
+      "confirmation_blocks": 0
+    },
+    "validation": {
+      "first_pass_ok": 33,
+      "first_pass_total": 33,
+      "repairs_attempted": 0,
+      "repairs_succeeded": 0,
+      "failure_stages": {}
+    },
+    "budget": {
+      "samples": 42,
+      "avg_tokens": 1474.8,
+      "turns_that_cut": 0,
+      "most_cut": []
+    },
+    "rule_versions_applied": {
+      "clubhouse.max_advance_days=v2": 9,
+      "clubhouse.cancellation_fee=v2": 11,
+      "clubhouse.security_deposit=v2": 2,
+      "clubhouse.base_rent=v1": 2,
+      "clubhouse.cancellation_fee=v1": 6
+    },
+    "eval": {
+      "total": 30,
+      "passed": 30,
+      "pass_rate": 1.0,
+      "by_category": {
+        "memory": {
+          "total": 5,
+          "passed": 5
+        },
+        "missing_details": {
+          "total": 4,
+          "passed": 4
+        },
+        "multi_ask": {
+          "total": 3,
+          "passed": 3
+        },
+        "multi_step": {
+          "total": 6,
+          "passed": 6
+        },
+        "out_of_scope": {
+          "total": 3,
+          "passed": 3
+        },
+        "rule_refusal": {
+          "total": 4,
+          "passed": 4
+        },
+        "temporal": {
+          "total": 5,
+          "passed": 5
+        }
+      }
+    }
+  },
+  "monthly": {
+    "measured_turns": 42,
+    "cost_per_turn_inr": 0.0,
+    "tokens_per_turn": 1195.1,
+    "assumed_turns_per_day": 200,
+    "monthly_turns": 6000,
+    "monthly_cost_inr": 0.0,
+    "monthly_tokens": 7170428
+  }
+}

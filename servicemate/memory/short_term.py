@@ -7,7 +7,8 @@ is a one-line swap rather than a branch in the orchestrator.
 Strategies
   window      keep the last N turns verbatim. Cheap, exact, forgets abruptly.
   summary     keep the last K turns verbatim plus a running summary of what
-              fell out. Costs an extra LLM call but survives long sessions.
+              fell out. Default summarisation is deterministic; a custom summariser
+              can be injected. It can still lose older information.
 
 Budget policies
   priority    drop whole blocks lowest-priority-first (default)

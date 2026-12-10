@@ -1,16 +1,9 @@
 """Clubhouse tools - availability, booking, cancellation, fee quoting.
 
-This module carries the V15 challenge. Two governing dates are in play and
-confusing them is the bug the variant is designed to expose:
-
-  session_date      used to decide how far ahead a booking may be made
-  booking.booked_on used to decide the cancellation fee
-
-A booking is a contract. The resident agreed to the cancellation terms that
-were in force on the day they booked, so cancelling resolves the fee rule
-`as_of` the booking date, NOT the day they happen to cancel. The version is
-also frozen onto the row at creation, so the answer survives any later change
-to the bye-laws.
+V15: resolve policies on the explicit session date. The booking row keeps
+historical price/deposit/version information for audit; a new cancellation
+uses the policy effective on the cancellation session date, as required by
+Section 5.2. Never reprice an already paid deposit.
 """
 
 from __future__ import annotations
@@ -87,7 +80,7 @@ def check_availability(args: AvailabilityArgs, ctx: SessionContext) -> ToolResul
 
 
 @tool("book_clubhouse", mutating=True, args_model=BookArgs,
-      description="Book a clubhouse slot. Freezes the fee and deposit rule versions.")
+      description="Book a clubhouse slot. Records fee and deposit versions at purchase.")
 def book_clubhouse(args: BookArgs, ctx: SessionContext) -> ToolResult:
     try:
         wanted = _iso(args.date)
@@ -118,7 +111,7 @@ def book_clubhouse(args: BookArgs, ctx: SessionContext) -> ToolResult:
     if taken:
         return ToolResult.fail(f"the {args.time} slot on {args.date} is already booked")
 
-    # CHALLENGE 5: resolve and FREEZE the terms the resident is agreeing to.
+    # CHALLENGE 5: record the versions in force at purchase for audit.
     fee = ctx.resolver.resolve(FEE_RULE, ctx.session_date)
     deposit = ctx.resolver.resolve(DEPOSIT_RULE, ctx.session_date)
     rent = ctx.resolver.resolve(RENT_RULE, ctx.session_date)
@@ -148,7 +141,7 @@ def book_clubhouse(args: BookArgs, ctx: SessionContext) -> ToolResult:
 
 
 @tool("quote_cancellation_fee", mutating=False, args_model=BookingIdArgs,
-      description="Quote the cancellation fee using the rule in force when booked.")
+      description="Quote the cancellation fee using the rule in force on the session date.")
 def quote_cancellation_fee(args: BookingIdArgs, ctx: SessionContext) -> ToolResult:
     row = _owned_booking(args.booking_id, ctx)
     if row is None:
@@ -156,24 +149,17 @@ def quote_cancellation_fee(args: BookingIdArgs, ctx: SessionContext) -> ToolResu
     if row["status"] != "CONFIRMED":
         return ToolResult.fail(f"booking {args.booking_id} is already {row['status'].lower()}")
 
-    # THE decision: governed by the booking date, not today.
-    governing = _iso(row["booked_on"])
+    governing = ctx.session_date
     fee_rule = ctx.resolver.resolve(FEE_RULE, governing)
     fee = round(row["amount_paid"] * fee_rule.payload["pct"] / 100, 2)
-
-    current = ctx.resolver.resolve(FEE_RULE, ctx.session_date)
     note = ""
-    if current.version != fee_rule.version:
-        note = (
-            f"The society fee changed to {current.payload['pct']}% on "
-            f"{current.effective_from.strftime('%d %b %Y')}, but your booking of "
-            f"{governing.strftime('%d %b %Y')} is governed by the "
-            f"{fee_rule.payload['pct']}% terms you agreed to."
-        )
+    if row["fee_rule_version"] != fee_rule.version:
+        note = (f"Your booking recorded rule v{row['fee_rule_version']}; "
+                f"the current session uses rule v{fee_rule.version} ({fee_rule.payload['pct']}%).")
 
     return ToolResult.success(
         {"booking_id": args.booking_id, "fee": fee,
-         "pct": fee_rule.payload["pct"], "governing_date": row["booked_on"],
+         "pct": fee_rule.payload["pct"], "governing_date": governing.isoformat(),
          "rule_version": fee_rule.version, "note": note,
          "terms": ctx.resolver.explain(FEE_RULE, governing)},
         rules={FEE_RULE: fee_rule.version},
@@ -189,16 +175,8 @@ def cancel_booking(args: BookingIdArgs, ctx: SessionContext) -> ToolResult:
     if row["status"] != "CONFIRMED":
         return ToolResult.fail(f"booking {args.booking_id} is already {row['status'].lower()}")
 
-    governing = _iso(row["booked_on"])
+    governing = ctx.session_date
     fee_rule = ctx.resolver.resolve(FEE_RULE, governing)
-
-    # The frozen version on the row and the resolved version must agree.
-    # If they ever diverge, the bye-law history was edited after the fact.
-    if fee_rule.version != row["fee_rule_version"]:
-        return ToolResult.fail(
-            f"rule history inconsistency: booking froze v{row['fee_rule_version']} "
-            f"but {governing} now resolves to v{fee_rule.version}"
-        )
 
     fee = round(row["amount_paid"] * fee_rule.payload["pct"] / 100, 2)
     cursor = ctx.conn.execute(
@@ -214,7 +192,7 @@ def cancel_booking(args: BookingIdArgs, ctx: SessionContext) -> ToolResult:
     return ToolResult.success(
         {"booking_id": args.booking_id, "cancellation_fee": fee,
          "pct": fee_rule.payload["pct"], "rule_version": fee_rule.version,
-         "governing_date": row["booked_on"]},
+         "governing_date": governing.isoformat()},
         committed=True,
         rules={FEE_RULE: fee_rule.version},
     )

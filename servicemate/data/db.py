@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS booking (
     status               TEXT NOT NULL CHECK (status IN ('CONFIRMED','CANCELLED')),
     booked_on            TEXT NOT NULL,
     amount_paid          REAL NOT NULL,
-    -- CHALLENGE 5: the terms the resident agreed to are frozen at booking time
+    -- CHALLENGE 5: historical versions recorded at booking time for audit
     fee_rule_version     INTEGER NOT NULL,
     deposit_rule_version INTEGER NOT NULL,
     cancelled_on         TEXT,

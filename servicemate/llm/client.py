@@ -8,8 +8,7 @@ OpenAI chat-completions shape or Ollama's:
     stub        deterministic offline double, for CI and unit tests
 
 The stub exists so the test suite runs without a model server. It is NOT a
-model: it never appears in reported results, and `is_real` is False so the
-evaluation harness refuses to write report numbers from it.
+model; `is_real` is False and offline results must be labelled as such.
 """
 
 from __future__ import annotations
@@ -32,8 +31,8 @@ def count_tokens(text: str) -> int:
     return (len((text or "").encode("utf-8")) + 2) // 3
 
 
-# Rs per 1k tokens. Local models cost nothing to call; the figure we report
-# for them is amortised electricity, which we treat as zero and say so.
+# INR per 1k tokens. Local models have zero per-token API charge, excluding
+# electricity, hardware and hosting. Hosted rates below are illustrative only.
 PRICING: dict[str, tuple[float, float]] = {
     "llama3.1:8b":      (0.0, 0.0),
     "llama3.2:3b":      (0.0, 0.0),
@@ -154,10 +153,29 @@ class LLMClient:
         try:
             if self.provider == "ollama":
                 r = requests.get(f"{self.base_url}/api/tags", timeout=3)
-                return r.status_code == 200
+                if r.status_code != 200:
+                    return False
+                models = r.json().get("models", [])
+                return any(self.model in (m.get("name"), m.get("model")) for m in models)
             return bool(self.api_key) or self.base_url.startswith(("http://localhost:","http://127.0.0.1:"))
-        except requests.RequestException:
+        except (requests.RequestException, ValueError, TypeError, AttributeError):
             return False
+
+    def model_metadata(self) -> dict:
+        """Record installed model digest/quantization, without exposing endpoint or keys."""
+        if self.provider != "ollama":
+            return {"provider": self.provider, "model": self.model}
+        try:
+            response = requests.get(f"{self.base_url}/api/tags", timeout=3)
+            response.raise_for_status()
+            models = response.json().get("models", [])
+            match = next(m for m in models if self.model in (m.get("name"), m.get("model")))
+            details = match.get("details") or {}
+            return {"provider":"ollama", "model":self.model, "digest":match.get("digest"),
+                    "quantization":details.get("quantization_level"), "parameter_size":details.get("parameter_size"),
+                    "format":details.get("format"), "batch_size":1, "metadata_source":"api/tags"}
+        except (requests.RequestException, ValueError, TypeError, AttributeError, StopIteration):
+            return {"provider":"ollama", "model":self.model, "metadata_source":"unavailable"}
 
     # ------------------------------------------------------------ backends
     def _ollama(self, system, user, temperature, max_tokens, json_mode) -> tuple[str, dict]:

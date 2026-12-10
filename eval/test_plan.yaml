@@ -273,15 +273,15 @@ cases:
     committed: true
 - id: TR-04
   category: temporal
-  description: THE EDGE CASE - booked under v1, cancelled after v2 went live. The
-    terms agreed at booking must govern, so 25% not 50%.
+  description: THE EDGE CASE - booked under v1, cancelled after v2 went live.
+    Section 5.2 requires the session-date rate, so 50% not 25%.
   session_date: '2026-11-05'
   book_on: '2026-10-20'
   turns:
   - cancel my booking
   - 'yes'
   expect:
-    fee_pct: 25
+    fee_pct: 50
     cancelled: true
     committed: true
 - id: TR-05

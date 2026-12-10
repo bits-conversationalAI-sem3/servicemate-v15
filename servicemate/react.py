@@ -86,7 +86,7 @@ class ScriptedPlanner:
                 return {"thought": "I need the booking id first.",
                         "tool": "find_my_bookings", "args": {}}
             if "quote_cancellation_fee" not in done:
-                return {"thought": "Quote the fee under the rule agreed at booking.",
+                return {"thought": "Quote the fee under the current session rule.",
                         "tool": "quote_cancellation_fee",
                         "args": {"booking_id": slots.get("booking_id", "")}}
             return {"thought": "Fee quoted and accepted; cancel it.",
@@ -284,7 +284,7 @@ def _preview(tool_name: str, args: dict, steps: list[Step]) -> str:
     if tool_name == "cancel_booking" and quoted:
         return (f"Cancelling {quoted['booking_id']} will charge Rs {quoted['fee']} "
                 f"({quoted['pct']}% under rule v{quoted['rule_version']}, the terms "
-                f"in force when you booked on {quoted['governing_date']}). "
+                f"in force on the session date {quoted['governing_date']}). "
                 f"{quoted.get('note', '')} Shall I go ahead?")
     if tool_name == "book_clubhouse":
         return (f"Shall I book the clubhouse on {args.get('date')} "
