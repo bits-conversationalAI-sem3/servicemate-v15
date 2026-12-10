@@ -38,7 +38,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--model", default=None)
     p.add_argument("--provider", default="stub",
                    choices=["ollama", "openai", "stub"])
-    p.add_argument("--prompt", default="v1", choices=["v1"])
+    p.add_argument("--prompt", default="v1", choices=["v1", "v2"])
     p.add_argument("--short-term", default="window", choices=["window", "summary"])
     p.add_argument("--budget", type=int, default=3000)
     p.add_argument("--budget-policy", default="priority",
