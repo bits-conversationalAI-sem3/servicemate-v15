@@ -1,0 +1,3 @@
+Healthy catalogue: startup validation PASSED
+Fault injection: deleted 2 versions of clubhouse.cancellation_fee
+FAIL: incomplete policy catalogue incorrectly accepted

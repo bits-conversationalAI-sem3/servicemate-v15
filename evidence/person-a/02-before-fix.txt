@@ -1,0 +1,145 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-9.0.2, pluggy-1.6.0 -- /opt/pyvenv/bin/python
+cachedir: .pytest_cache
+metadata: {'Python': '3.13.5', 'Platform': 'Linux-6.18.64-x86_64-with-glibc2.41', 'Packages': {'pytest': '9.0.2', 'pluggy': '1.6.0'}, 'Plugins': {'anyio': '4.13.0', 'ddtrace': '4.4.0', 'Faker': '40.1.2', 'asyncio': '1.3.0', 'cov': '7.0.0', 'json-report': '1.5.0', 'metadata': '3.1.1'}, 'PLATFORM': 'linux/amd64', 'CI': 'true'}
+rootdir: /tmp/sm-a.JVq8dp/servicemate-v15
+configfile: pyproject.toml
+plugins: anyio-4.13.0, ddtrace-4.4.0, Faker-40.1.2, asyncio-1.3.0, cov-7.0.0, json-report-1.5.0, metadata-3.1.1
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 6 items
+
+tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[clubhouse.cancellation_fee] FAILED [ 16%]
+tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[clubhouse.security_deposit] FAILED [ 33%]
+tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[clubhouse.max_advance_days] FAILED [ 50%]
+tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[clubhouse.base_rent] FAILED [ 66%]
+tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[dues.late_fee_pct] FAILED [ 83%]
+tests/test_required_rules.py::test_empty_rule_catalog_rejected_at_startup FAILED [100%]
+
+=================================== FAILURES ===================================
+__ test_missing_required_rule_rejected_at_startup[clubhouse.cancellation_fee] __
+
+resolver = <servicemate.rules.engine.RuleResolver object at 0x7f8a89fde660>
+rule_id = 'clubhouse.cancellation_fee'
+
+    @pytest.mark.parametrize('rule_id', [
+        'clubhouse.cancellation_fee',
+        'clubhouse.security_deposit',
+        'clubhouse.max_advance_days',
+        'clubhouse.base_rent',
+        'dues.late_fee_pct',
+    ])
+    def test_missing_required_rule_rejected_at_startup(resolver, rule_id):
+        # Simulate the complete deletion of a mandatory policy, not just a version.
+        resolver.conn.execute('DELETE FROM rule_version WHERE rule_id = ?', (rule_id,))
+        resolver.conn.commit()
+>       with pytest.raises(RuleTimelineError, match='missing required rule') as error:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE <class 'servicemate.rules.engine.RuleTimelineError'>
+
+tests/test_required_rules.py:30: Failed
+__ test_missing_required_rule_rejected_at_startup[clubhouse.security_deposit] __
+
+resolver = <servicemate.rules.engine.RuleResolver object at 0x7f8a8a260e10>
+rule_id = 'clubhouse.security_deposit'
+
+    @pytest.mark.parametrize('rule_id', [
+        'clubhouse.cancellation_fee',
+        'clubhouse.security_deposit',
+        'clubhouse.max_advance_days',
+        'clubhouse.base_rent',
+        'dues.late_fee_pct',
+    ])
+    def test_missing_required_rule_rejected_at_startup(resolver, rule_id):
+        # Simulate the complete deletion of a mandatory policy, not just a version.
+        resolver.conn.execute('DELETE FROM rule_version WHERE rule_id = ?', (rule_id,))
+        resolver.conn.commit()
+>       with pytest.raises(RuleTimelineError, match='missing required rule') as error:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE <class 'servicemate.rules.engine.RuleTimelineError'>
+
+tests/test_required_rules.py:30: Failed
+__ test_missing_required_rule_rejected_at_startup[clubhouse.max_advance_days] __
+
+resolver = <servicemate.rules.engine.RuleResolver object at 0x7f8a8a2611d0>
+rule_id = 'clubhouse.max_advance_days'
+
+    @pytest.mark.parametrize('rule_id', [
+        'clubhouse.cancellation_fee',
+        'clubhouse.security_deposit',
+        'clubhouse.max_advance_days',
+        'clubhouse.base_rent',
+        'dues.late_fee_pct',
+    ])
+    def test_missing_required_rule_rejected_at_startup(resolver, rule_id):
+        # Simulate the complete deletion of a mandatory policy, not just a version.
+        resolver.conn.execute('DELETE FROM rule_version WHERE rule_id = ?', (rule_id,))
+        resolver.conn.commit()
+>       with pytest.raises(RuleTimelineError, match='missing required rule') as error:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE <class 'servicemate.rules.engine.RuleTimelineError'>
+
+tests/test_required_rules.py:30: Failed
+_____ test_missing_required_rule_rejected_at_startup[clubhouse.base_rent] ______
+
+resolver = <servicemate.rules.engine.RuleResolver object at 0x7f8a8a206780>
+rule_id = 'clubhouse.base_rent'
+
+    @pytest.mark.parametrize('rule_id', [
+        'clubhouse.cancellation_fee',
+        'clubhouse.security_deposit',
+        'clubhouse.max_advance_days',
+        'clubhouse.base_rent',
+        'dues.late_fee_pct',
+    ])
+    def test_missing_required_rule_rejected_at_startup(resolver, rule_id):
+        # Simulate the complete deletion of a mandatory policy, not just a version.
+        resolver.conn.execute('DELETE FROM rule_version WHERE rule_id = ?', (rule_id,))
+        resolver.conn.commit()
+>       with pytest.raises(RuleTimelineError, match='missing required rule') as error:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE <class 'servicemate.rules.engine.RuleTimelineError'>
+
+tests/test_required_rules.py:30: Failed
+______ test_missing_required_rule_rejected_at_startup[dues.late_fee_pct] _______
+
+resolver = <servicemate.rules.engine.RuleResolver object at 0x7f8a8a206b10>
+rule_id = 'dues.late_fee_pct'
+
+    @pytest.mark.parametrize('rule_id', [
+        'clubhouse.cancellation_fee',
+        'clubhouse.security_deposit',
+        'clubhouse.max_advance_days',
+        'clubhouse.base_rent',
+        'dues.late_fee_pct',
+    ])
+    def test_missing_required_rule_rejected_at_startup(resolver, rule_id):
+        # Simulate the complete deletion of a mandatory policy, not just a version.
+        resolver.conn.execute('DELETE FROM rule_version WHERE rule_id = ?', (rule_id,))
+        resolver.conn.commit()
+>       with pytest.raises(RuleTimelineError, match='missing required rule') as error:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE <class 'servicemate.rules.engine.RuleTimelineError'>
+
+tests/test_required_rules.py:30: Failed
+_________________ test_empty_rule_catalog_rejected_at_startup __________________
+
+resolver = <servicemate.rules.engine.RuleResolver object at 0x7f8a8a0b8830>
+
+    def test_empty_rule_catalog_rejected_at_startup(resolver):
+        resolver.conn.execute('DELETE FROM rule_version')
+        resolver.conn.commit()
+        problems = resolver.validate_timeline()
+>       assert len(problems) == 5
+E       assert 0 == 5
+E        +  where 0 = len([])
+
+tests/test_required_rules.py:39: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[clubhouse.cancellation_fee] - Failed: DID NOT RAISE <class 'servicemate.rules.engine.RuleTimelineError'>
+FAILED tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[clubhouse.security_deposit] - Failed: DID NOT RAISE <class 'servicemate.rules.engine.RuleTimelineError'>
+FAILED tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[clubhouse.max_advance_days] - Failed: DID NOT RAISE <class 'servicemate.rules.engine.RuleTimelineError'>
+FAILED tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[clubhouse.base_rent] - Failed: DID NOT RAISE <class 'servicemate.rules.engine.RuleTimelineError'>
+FAILED tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[dues.late_fee_pct] - Failed: DID NOT RAISE <class 'servicemate.rules.engine.RuleTimelineError'>
+FAILED tests/test_required_rules.py::test_empty_rule_catalog_rejected_at_startup - assert 0 == 5
+ +  where 0 = len([])
+============================== 6 failed in 0.23s ===============================

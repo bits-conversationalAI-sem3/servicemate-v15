@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Secrets - never commit
+.env
+*.key
+
+# Local artifacts
+logs/*.jsonl
+*.db
+*.sqlite3
+.pytest_cache/
+.DS_Store
+
+# Model caches
+.cache/
+sentence_transformers/
+
+# eval artifacts
+/tmp/
+servicemate.db

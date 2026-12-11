@@ -1,0 +1,7 @@
+ServiceMate read-only foundation | session date 2026-11-01
+Resident dues: [{'due_id': 'D-001', 'amount': 4500.0, 'due_date': '2026-10-10', 'paid_on': '2026-10-08'}, {'due_id': 'D-002', 'amount': 4500.0, 'due_date': '2026-11-10', 'paid_on': None}]
+clubhouse.cancellation_fee v2 {'pct': 50}
+clubhouse.security_deposit v2 {'amount': 3000}
+clubhouse.max_advance_days v2 {'days': 60}
+dues.late_fee_pct v1 {'pct': 1}
+clubhouse.base_rent v1 {'amount': 1000}

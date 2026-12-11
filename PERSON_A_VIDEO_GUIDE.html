@@ -1,0 +1,222 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ServiceMate V15 · Ajay final walkthrough</title><style>*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:85px}body{margin:0;background:#f4f5f7;color:#172b4d;font:15px/1.65 system-ui,-apple-system,sans-serif}header{position:sticky;top:0;background:white;border-bottom:1px solid #dfe1e6;padding:13px 25px;display:flex;justify-content:space-between;align-items:center;z-index:2}main{max-width:1100px;margin:20px auto;padding:0 18px 50px}section{background:white;border:1px solid #dfe1e6;border-radius:8px;padding:24px;margin:18px 0}h1{font-size:30px;line-height:1.2;margin:0 0 12px}h2{font-size:21px;border-bottom:1px solid #dfe1e6;padding-bottom:8px;margin:0 0 12px}h3{font-size:16px;margin:18px 0 6px}p{margin:9px 0}a{color:#0052cc}nav a{display:inline-block;margin:3px 12px 3px 0}pre{background:#1e2430;color:#e6edf3;padding:16px;border-radius:5px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 ui-monospace,monospace}code{font-family:ui-monospace,monospace;font-size:.88em;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;font-size:14px;margin:12px 0}td,th{border:1px solid #dfe1e6;text-align:left;vertical-align:top;padding:9px}th{background:#f4f5f7}.note{border-left:4px solid #b45309;background:#fff8e8;padding:12px}.good{border-left:4px solid #216e4e;background:#e9f8ef;padding:12px}.muted{color:#5e6c84}.copy{float:right;position:relative;margin:4px 5px -36px 0;background:#fff;border:1px solid #dfe1e1;color:#172b4d}button{cursor:pointer;border:0;border-radius:4px;padding:8px 12px;background:#0052cc;color:white}details{margin:12px 0}summary{cursor:pointer;font-weight:600}.metrics,.timeline{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}.metrics div,.timeline div{background:#f4f5f7;border:1px solid #dfe1e6;padding:12px;text-align:center;border-radius:6px}.metrics strong,.timeline strong{font-size:26px;color:#216e4e}.flow{display:flex;align-items:center;flex-direction:column;gap:4px;margin:20px auto;max-width:460px}.flow div{padding:10px;border:1px solid #bdc7d6;background:#f4f5f7;text-align:center;border-radius:5px;width:100%}.flow .owned{border:2px solid #216e4e;background:#e9f8ef}blockquote{border-left:3px solid #a9b7ca;padding-left:16px;margin:12px 0}@media(max-width:650px){section{padding:14px}table{font-size:12px}td,th{padding:6px}h1{font-size:25px}}@media print{header,nav,button{display:none}main{margin:0;max-width:none}pre{color:#172b4d;background:#f4f5f7}tr{break-inside:avoid}}</style></head><body><header><b>ServiceMate V15 · Group 122</b><button onclick="window.print()">Print / PDF</button></header><main><section><p class="muted">PERSON A · TASKS 1 AND 6 · INDIVIDUAL VIDEO EVIDENCE</p><h1>Ajay — Database and temporal rules</h1><p><b>BITS ID:</b> 2025ab05261 · <b>Video:</b> 01:00–04:30 · Foundation milestone + missing-rule fix</p><div class="metrics"><div><strong>20/20</strong><br>Original suite</div><div><strong>6 → 0</strong><br>New test failures</div><div><strong>26/26</strong><br>Final suite</div></div><nav><a href="#setup">Setup</a><a href="#architecture">Code map</a><a href="#policy">Rule demo</a><a href="#defect">Failure demo</a><a href="#tests">Tests</a><a href="#video">Video script</a><a href="#git">Git</a><a href="#record">Report</a></nav><p>Verified against the actual A-initial-source.zip and supplied missing-rule patch. All results shown here are reference runs on synthetic data; reproduce them yourself before submitting.</p></section><section id="setup"><h2>1. Start here — setup on your Mac</h2><p>Download <b>ServiceMate-Person-A-Final-Code.zip</b>, extract it into a new folder and open Terminal. The ZIP contains A's original milestone with the missing-required-rule patch already applied, plus a standalone fault demonstration, this guide and actual reference logs. <b>Do not apply the patch again to this ZIP.</b></p><button class="copy" onclick="copyNext(this)">Copy</button><pre>cd ~/Downloads/servicemate-v15
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pytest -q</pre><p>Adjust the <code>cd</code> path if you extracted elsewhere. Use Python 3.11 or later. The verified environment used Python 3.13.5 and pytest 9.0.2. No Ollama, model weights, API key or external database is required for A.</p><p class="good">Expected full foundation result: <b>26 passed</b>. The full team application is separate; do not replace main with this foundation-only code.</p></section><section id="architecture"><h2>2. What Person A owns and why</h2><p>ServiceMate supports apartment residents with clubhouse booking/cancellation, maintenance dues and complaints. The LLM and later orchestration layers depend on A's deterministic data and temporal-policy foundation. The assigned variant is Group 122 / V15 (changing rules, Challenge 5; assignment §5.2–5.3).</p><div class="flow"><div>Resident / CLI<br><small>cli.py — C</small></div><span>↓</span><div>Conversation Manager / LLM / Router<br><small>conversation.py, llm/ — C/D</small></div><span>↓</span><div>ReAct and Tools<br><small>react.py, tools/ — B</small></div><span>↓</span><div class="owned">RuleResolver + SQLite<br><small>rules/engine.py, data/db.py — A</small></div><span>↔</span><div>State / memory tables<br><small>schema — A; memory logic — C</small></div></div><p>A's standalone <code>foundation_demo.py</code> accesses SQLite and the resolver directly. It is a read-only component demonstration, not the final chatbot. D evaluates the integrated system.</p><table><thead><tr><th>Module / function</th><th>What to show</th></tr></thead><tbody><tr><td>data/db.py — init_db(), connect()</td><td>SQLite schema; composite primary key (rule_id, version), foreign keys, unique active booking slot. Memory tables are provisioned for C.</td></tr><tr><td>data/seed_data.py — seed(), _seed_rules()</td><td>Synthetic fixtures; staggered policy dates. No rule percentages hardcoded in an LLM prompt.</td></tr><tr><td>rules/engine.py — RuleVersion.covers(), RuleResolver.resolve()</td><td>Half-open intervals; explicit session/governing date; return matching version or raise RuleNotEffective.</td></tr><tr><td>rules/engine.py — validate_timeline(), assert_healthy()</td><td>Check completeness, invalid intervals, gaps, overlaps and non-open-ended latest version; fail before serving requests.</td></tr><tr><td>foundation_demo.py — main(), resident_dues()</td><td>Seed a temporary database, validate rules, resolve policies and query resident-specific dues.</td></tr><tr><td>obs/logger.py — RunLogger</td><td>Structured JSONL records session date, due count and selected versions.</td></tr><tr><td>tests/test_rules.py; tests/test_foundation_demo.py</td><td>Original 20 foundation tests.</td></tr><tr><td>tests/test_required_rules.py</td><td>Six new regression tests. Five individual missing IDs and one empty catalogue.</td></tr><tr><td>demo_required_rule.py</td><td>New standalone fault-injection demo; disposable synthetic DB; does not modify the core startup path.</td></tr></tbody></table><h3>Design choices</h3><p>Data-driven policies instead of hardcoded prompts; explicit dates instead of the wall clock; half-open intervals instead of inclusive end dates; fail-fast validation instead of selecting arbitrary policies; resident-scoped SQL instead of returning the entire dues table.</p></section><section id="policy"><h2>3. Demo 1 — changing rules (success)</h2><p>Problem: the same hardcoded cancellation fee would become wrong after a bye-law change. Show the same resident and two dates; no prompt edits or retraining.</p><table><thead><tr><th>Policy</th><th>v1</th><th>v2 / effective date</th></tr></thead><tbody><tr><td>Cancellation fee</td><td>25%</td><td>50% / 1 Nov 2026</td></tr><tr><td>Security deposit</td><td>₹2,000</td><td>₹3,000 / 15 Oct 2026</td></tr><tr><td>Advance booking</td><td>30 days</td><td>60 days / 1 Sep 2026</td></tr><tr><td>Late fee</td><td>1%</td><td>2% / 1 Dec 2026</td></tr><tr><td>Base rent</td><td>₹1,000</td><td>No v2</td></tr></tbody></table><button class="copy" onclick="copyNext(this)">Copy</button><pre>python -m servicemate.foundation_demo --date 2026-10-31 --resident R-101
+python -m servicemate.foundation_demo --date 2026-11-01 --resident R-101</pre><div class="timeline"><div><strong>25%</strong><br>31 Oct · v1</div><div><strong>50%</strong><br>1 Nov · v2</div></div><table><thead><tr><th>Session date</th><th>Expected</th><th>Observed</th></tr></thead><tbody><tr><td>2026-10-31</td><td>v1 / 25%</td><td>v1 / 25%</td></tr><tr><td>2026-11-01</td><td>v2 / 50%</td><td>v2 / 50%</td></tr><tr><td>2026-11-02</td><td>v2 / 50%</td><td>v2 / 50%</td></tr></tbody></table><p>The deposit is already ₹3,000 on both dates. The resident's dues include D-001 (paid) and D-002 (unpaid ₹4,500); neither belongs to another resident. All dates were rerun in this verification.</p><h3>Code to open</h3><pre>def covers(self, day: date) -&gt; bool:
+    return self.effective_from &lt;= day and (
+        self.effective_to is None or day &lt; self.effective_to
+    )</pre><p>The old version ends exclusively at 1 November; the new one starts inclusively on 1 November. In the final application, the corresponding natural-language request is <code>What are the current rules?</code>. A uses arguments only.</p><p class="note">Policy scope: this patch only strengthens startup completeness; it does not change fee calculation. The separately supplied final submission patch changes cancellation/late-fee selection to session-date rules. Coordinate with the team and do not describe old grandfathered behaviour as the corrected final implementation.</p><details><summary>Actual output — 31 October</summary><pre>ServiceMate read-only foundation | session date 2026-10-31
+Resident dues: [{&#x27;due_id&#x27;: &#x27;D-001&#x27;, &#x27;amount&#x27;: 4500.0, &#x27;due_date&#x27;: &#x27;2026-10-10&#x27;, &#x27;paid_on&#x27;: &#x27;2026-10-08&#x27;}, {&#x27;due_id&#x27;: &#x27;D-002&#x27;, &#x27;amount&#x27;: 4500.0, &#x27;due_date&#x27;: &#x27;2026-11-10&#x27;, &#x27;paid_on&#x27;: None}]
+clubhouse.cancellation_fee v1 {&#x27;pct&#x27;: 25}
+clubhouse.security_deposit v2 {&#x27;amount&#x27;: 3000}
+clubhouse.max_advance_days v2 {&#x27;days&#x27;: 60}
+dues.late_fee_pct v1 {&#x27;pct&#x27;: 1}
+clubhouse.base_rent v1 {&#x27;amount&#x27;: 1000}</pre></details><details><summary>Actual output — 1 November</summary><pre>ServiceMate read-only foundation | session date 2026-11-01
+Resident dues: [{&#x27;due_id&#x27;: &#x27;D-001&#x27;, &#x27;amount&#x27;: 4500.0, &#x27;due_date&#x27;: &#x27;2026-10-10&#x27;, &#x27;paid_on&#x27;: &#x27;2026-10-08&#x27;}, {&#x27;due_id&#x27;: &#x27;D-002&#x27;, &#x27;amount&#x27;: 4500.0, &#x27;due_date&#x27;: &#x27;2026-11-10&#x27;, &#x27;paid_on&#x27;: None}]
+clubhouse.cancellation_fee v2 {&#x27;pct&#x27;: 50}
+clubhouse.security_deposit v2 {&#x27;amount&#x27;: 3000}
+clubhouse.max_advance_days v2 {&#x27;days&#x27;: 60}
+dues.late_fee_pct v1 {&#x27;pct&#x27;: 1}
+clubhouse.base_rent v1 {&#x27;amount&#x27;: 1000}</pre></details><details><summary>Actual output — 2 November</summary><pre>ServiceMate read-only foundation | session date 2026-11-02
+Resident dues: [{&#x27;due_id&#x27;: &#x27;D-001&#x27;, &#x27;amount&#x27;: 4500.0, &#x27;due_date&#x27;: &#x27;2026-10-10&#x27;, &#x27;paid_on&#x27;: &#x27;2026-10-08&#x27;}, {&#x27;due_id&#x27;: &#x27;D-002&#x27;, &#x27;amount&#x27;: 4500.0, &#x27;due_date&#x27;: &#x27;2026-11-10&#x27;, &#x27;paid_on&#x27;: None}]
+clubhouse.cancellation_fee v2 {&#x27;pct&#x27;: 50}
+clubhouse.security_deposit v2 {&#x27;amount&#x27;: 3000}
+clubhouse.max_advance_days v2 {&#x27;days&#x27;: 60}
+dues.late_fee_pct v1 {&#x27;pct&#x27;: 1}
+clubhouse.base_rent v1 {&#x27;amount&#x27;: 1000}</pre></details></section><section id="defect"><h2>4. Demo 2 — actual defect and corrected behaviour</h2><p><b>Issue:</b> startup validation originally queried only <code>SELECT DISTINCT rule_id FROM rule_version ORDER BY rule_id</code>. If every version of a required rule was missing, its ID never appeared in that list. Healthy remaining intervals did not imply a complete catalogue.</p><p><b>Root cause:</b> the database was used both as the observed state and the expected contract. The code had no independent list of required rules.</p><h3>Actual before-fix result (captured using the same demo script on original A)</h3><pre>Healthy catalogue: startup validation PASSED
+Fault injection: deleted 2 versions of clubhouse.cancellation_fee
+FAIL: incomplete policy catalogue incorrectly accepted</pre><h3>Corrective action — show engine.py</h3><pre>REQUIRED_RULE_IDS = frozenset({
+    &quot;clubhouse.cancellation_fee&quot;,
+    &quot;clubhouse.security_deposit&quot;,
+    &quot;clubhouse.max_advance_days&quot;,
+    &quot;clubhouse.base_rent&quot;,
+    &quot;dues.late_fee_pct&quot;,
+})
+
+# In validate_timeline(), after obtaining rule_ids:
+for missing_id in sorted(REQUIRED_RULE_IDS.difference(rule_ids)):
+    problems.append(f&quot;{missing_id}: missing required rule&quot;)</pre><p>The independent immutable catalogue declares required policies. Set difference finds every missing ID; sorted output is deterministic. The existing <code>assert_healthy()</code> raises <code>RuleTimelineError</code> when problems are reported. Existing interval checks still run. No schema, percentage or LLM change is necessary.</p><h3>Run this command live</h3><button class="copy" onclick="copyNext(this)">Copy</button><pre>python demo_required_rule.py</pre><h3>Actual after-fix output</h3><pre>Healthy catalogue: startup validation PASSED
+Fault injection: deleted 2 versions of clubhouse.cancellation_fee
+Startup REJECTED: clubhouse.cancellation_fee: missing required rule
+PASS: incomplete policy catalogue rejected before request handling</pre><p>The demo calls the same guard as foundation startup, deletes both versions in a temporary DB, and calls the guard again. It catches and prints the expected error, returns 0 if rejection works, and returns 1 if the corrupt catalogue was accepted. <b>This is a deliberate configuration fault, not a test failure or a live society database.</b> The temporary database is removed automatically.</p><p class="note">Do not delete real repository database rows. Startup-only validation does not protect against arbitrary policy edits after initialization; production configuration updates would need transactional validation or revalidation.</p></section><section id="tests"><h2>5. Demo 3 — show regression and edge-case tests</h2><button class="copy" onclick="copyNext(this)">Copy</button><pre>python -m pytest -v tests/test_required_rules.py</pre><p>Each test seeds a fresh synthetic SQLite database, removes all versions of a required policy and expects <code>RuleTimelineError</code>. The empty-catalogue test expects five problems. This is a behavioural contract, not just a check that a constant exists.</p><table><thead><tr><th>New regression</th><th>Before fix</th><th>After fix</th></tr></thead><tbody><tr><td>Cancellation fee missing</td><td>FAIL</td><td>PASS</td></tr><tr><td>Security deposit missing</td><td>FAIL</td><td>PASS</td></tr><tr><td>Advance booking rule missing</td><td>FAIL</td><td>PASS</td></tr><tr><td>Base rent missing</td><td>FAIL</td><td>PASS</td></tr><tr><td>Late fee missing</td><td>FAIL</td><td>PASS</td></tr><tr><td>All rules missing</td><td>FAIL</td><td>PASS</td></tr></tbody></table><button class="copy" onclick="copyNext(this)">Copy</button><pre>python -m pytest -q tests/test_rules.py -k &quot;overlap_is_detected or gap_is_detected or date_before_any_version or on_boundary&quot;
+python -m pytest -q</pre><p>Four selected boundary/failure tests passed; the full foundation suite passed 26/26. Original suite: 20/20. Test-only reproduction before implementation: 6 failed. Same tests afterward: 6 passed.</p><details><summary>Original code — full six failing tests</summary><pre>============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-9.0.2, pluggy-1.6.0 -- /opt/pyvenv/bin/python
+cachedir: .pytest_cache
+metadata: {&#x27;Python&#x27;: &#x27;3.13.5&#x27;, &#x27;Platform&#x27;: &#x27;Linux-6.18.64-x86_64-with-glibc2.41&#x27;, &#x27;Packages&#x27;: {&#x27;pytest&#x27;: &#x27;9.0.2&#x27;, &#x27;pluggy&#x27;: &#x27;1.6.0&#x27;}, &#x27;Plugins&#x27;: {&#x27;anyio&#x27;: &#x27;4.13.0&#x27;, &#x27;ddtrace&#x27;: &#x27;4.4.0&#x27;, &#x27;Faker&#x27;: &#x27;40.1.2&#x27;, &#x27;asyncio&#x27;: &#x27;1.3.0&#x27;, &#x27;cov&#x27;: &#x27;7.0.0&#x27;, &#x27;json-report&#x27;: &#x27;1.5.0&#x27;, &#x27;metadata&#x27;: &#x27;3.1.1&#x27;}, &#x27;PLATFORM&#x27;: &#x27;linux/amd64&#x27;, &#x27;CI&#x27;: &#x27;true&#x27;}
+rootdir: /tmp/sm-a.JVq8dp/servicemate-v15
+configfile: pyproject.toml
+plugins: anyio-4.13.0, ddtrace-4.4.0, Faker-40.1.2, asyncio-1.3.0, cov-7.0.0, json-report-1.5.0, metadata-3.1.1
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 6 items
+
+tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[clubhouse.cancellation_fee] FAILED [ 16%]
+tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[clubhouse.security_deposit] FAILED [ 33%]
+tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[clubhouse.max_advance_days] FAILED [ 50%]
+tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[clubhouse.base_rent] FAILED [ 66%]
+tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[dues.late_fee_pct] FAILED [ 83%]
+tests/test_required_rules.py::test_empty_rule_catalog_rejected_at_startup FAILED [100%]
+
+=================================== FAILURES ===================================
+__ test_missing_required_rule_rejected_at_startup[clubhouse.cancellation_fee] __
+
+resolver = &lt;servicemate.rules.engine.RuleResolver object at 0x7f8a89fde660&gt;
+rule_id = &#x27;clubhouse.cancellation_fee&#x27;
+
+    @pytest.mark.parametrize(&#x27;rule_id&#x27;, [
+        &#x27;clubhouse.cancellation_fee&#x27;,
+        &#x27;clubhouse.security_deposit&#x27;,
+        &#x27;clubhouse.max_advance_days&#x27;,
+        &#x27;clubhouse.base_rent&#x27;,
+        &#x27;dues.late_fee_pct&#x27;,
+    ])
+    def test_missing_required_rule_rejected_at_startup(resolver, rule_id):
+        # Simulate the complete deletion of a mandatory policy, not just a version.
+        resolver.conn.execute(&#x27;DELETE FROM rule_version WHERE rule_id = ?&#x27;, (rule_id,))
+        resolver.conn.commit()
+&gt;       with pytest.raises(RuleTimelineError, match=&#x27;missing required rule&#x27;) as error:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE &lt;class &#x27;servicemate.rules.engine.RuleTimelineError&#x27;&gt;
+
+tests/test_required_rules.py:30: Failed
+__ test_missing_required_rule_rejected_at_startup[clubhouse.security_deposit] __
+
+resolver = &lt;servicemate.rules.engine.RuleResolver object at 0x7f8a8a260e10&gt;
+rule_id = &#x27;clubhouse.security_deposit&#x27;
+
+    @pytest.mark.parametrize(&#x27;rule_id&#x27;, [
+        &#x27;clubhouse.cancellation_fee&#x27;,
+        &#x27;clubhouse.security_deposit&#x27;,
+        &#x27;clubhouse.max_advance_days&#x27;,
+        &#x27;clubhouse.base_rent&#x27;,
+        &#x27;dues.late_fee_pct&#x27;,
+    ])
+    def test_missing_required_rule_rejected_at_startup(resolver, rule_id):
+        # Simulate the complete deletion of a mandatory policy, not just a version.
+        resolver.conn.execute(&#x27;DELETE FROM rule_version WHERE rule_id = ?&#x27;, (rule_id,))
+        resolver.conn.commit()
+&gt;       with pytest.raises(RuleTimelineError, match=&#x27;missing required rule&#x27;) as error:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE &lt;class &#x27;servicemate.rules.engine.RuleTimelineError&#x27;&gt;
+
+tests/test_required_rules.py:30: Failed
+__ test_missing_required_rule_rejected_at_startup[clubhouse.max_advance_days] __
+
+resolver = &lt;servicemate.rules.engine.RuleResolver object at 0x7f8a8a2611d0&gt;
+rule_id = &#x27;clubhouse.max_advance_days&#x27;
+
+    @pytest.mark.parametrize(&#x27;rule_id&#x27;, [
+        &#x27;clubhouse.cancellation_fee&#x27;,
+        &#x27;clubhouse.security_deposit&#x27;,
+        &#x27;clubhouse.max_advance_days&#x27;,
+        &#x27;clubhouse.base_rent&#x27;,
+        &#x27;dues.late_fee_pct&#x27;,
+    ])
+    def test_missing_required_rule_rejected_at_startup(resolver, rule_id):
+        # Simulate the complete deletion of a mandatory policy, not just a version.
+        resolver.conn.execute(&#x27;DELETE FROM rule_version WHERE rule_id = ?&#x27;, (rule_id,))
+        resolver.conn.commit()
+&gt;       with pytest.raises(RuleTimelineError, match=&#x27;missing required rule&#x27;) as error:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE &lt;class &#x27;servicemate.rules.engine.RuleTimelineError&#x27;&gt;
+
+tests/test_required_rules.py:30: Failed
+_____ test_missing_required_rule_rejected_at_startup[clubhouse.base_rent] ______
+
+resolver = &lt;servicemate.rules.engine.RuleResolver object at 0x7f8a8a206780&gt;
+rule_id = &#x27;clubhouse.base_rent&#x27;
+
+    @pytest.mark.parametrize(&#x27;rule_id&#x27;, [
+        &#x27;clubhouse.cancellation_fee&#x27;,
+        &#x27;clubhouse.security_deposit&#x27;,
+        &#x27;clubhouse.max_advance_days&#x27;,
+        &#x27;clubhouse.base_rent&#x27;,
+        &#x27;dues.late_fee_pct&#x27;,
+    ])
+    def test_missing_required_rule_rejected_at_startup(resolver, rule_id):
+        # Simulate the complete deletion of a mandatory policy, not just a version.
+        resolver.conn.execute(&#x27;DELETE FROM rule_version WHERE rule_id = ?&#x27;, (rule_id,))
+        resolver.conn.commit()
+&gt;       with pytest.raises(RuleTimelineError, match=&#x27;missing required rule&#x27;) as error:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE &lt;class &#x27;servicemate.rules.engine.RuleTimelineError&#x27;&gt;
+
+tests/test_required_rules.py:30: Failed
+______ test_missing_required_rule_rejected_at_startup[dues.late_fee_pct] _______
+
+resolver = &lt;servicemate.rules.engine.RuleResolver object at 0x7f8a8a206b10&gt;
+rule_id = &#x27;dues.late_fee_pct&#x27;
+
+    @pytest.mark.parametrize(&#x27;rule_id&#x27;, [
+        &#x27;clubhouse.cancellation_fee&#x27;,
+        &#x27;clubhouse.security_deposit&#x27;,
+        &#x27;clubhouse.max_advance_days&#x27;,
+        &#x27;clubhouse.base_rent&#x27;,
+        &#x27;dues.late_fee_pct&#x27;,
+    ])
+    def test_missing_required_rule_rejected_at_startup(resolver, rule_id):
+        # Simulate the complete deletion of a mandatory policy, not just a version.
+        resolver.conn.execute(&#x27;DELETE FROM rule_version WHERE rule_id = ?&#x27;, (rule_id,))
+        resolver.conn.commit()
+&gt;       with pytest.raises(RuleTimelineError, match=&#x27;missing required rule&#x27;) as error:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE &lt;class &#x27;servicemate.rules.engine.RuleTimelineError&#x27;&gt;
+
+tests/test_required_rules.py:30: Failed
+_________________ test_empty_rule_catalog_rejected_at_startup __________________
+
+resolver = &lt;servicemate.rules.engine.RuleResolver object at 0x7f8a8a0b8830&gt;
+
+    def test_empty_rule_catalog_rejected_at_startup(resolver):
+        resolver.conn.execute(&#x27;DELETE FROM rule_version&#x27;)
+        resolver.conn.commit()
+        problems = resolver.validate_timeline()
+&gt;       assert len(problems) == 5
+E       assert 0 == 5
+E        +  where 0 = len([])
+
+tests/test_required_rules.py:39: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[clubhouse.cancellation_fee] - Failed: DID NOT RAISE &lt;class &#x27;servicemate.rules.engine.RuleTimelineError&#x27;&gt;
+FAILED tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[clubhouse.security_deposit] - Failed: DID NOT RAISE &lt;class &#x27;servicemate.rules.engine.RuleTimelineError&#x27;&gt;
+FAILED tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[clubhouse.max_advance_days] - Failed: DID NOT RAISE &lt;class &#x27;servicemate.rules.engine.RuleTimelineError&#x27;&gt;
+FAILED tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[clubhouse.base_rent] - Failed: DID NOT RAISE &lt;class &#x27;servicemate.rules.engine.RuleTimelineError&#x27;&gt;
+FAILED tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[dues.late_fee_pct] - Failed: DID NOT RAISE &lt;class &#x27;servicemate.rules.engine.RuleTimelineError&#x27;&gt;
+FAILED tests/test_required_rules.py::test_empty_rule_catalog_rejected_at_startup - assert 0 == 5
+ +  where 0 = len([])
+============================== 6 failed in 0.23s ===============================</pre></details><details><summary>Patched code — full six passing tests</summary><pre>============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-9.0.2, pluggy-1.6.0 -- /opt/pyvenv/bin/python
+cachedir: .pytest_cache
+metadata: {&#x27;Python&#x27;: &#x27;3.13.5&#x27;, &#x27;Platform&#x27;: &#x27;Linux-6.18.64-x86_64-with-glibc2.41&#x27;, &#x27;Packages&#x27;: {&#x27;pytest&#x27;: &#x27;9.0.2&#x27;, &#x27;pluggy&#x27;: &#x27;1.6.0&#x27;}, &#x27;Plugins&#x27;: {&#x27;anyio&#x27;: &#x27;4.13.0&#x27;, &#x27;ddtrace&#x27;: &#x27;4.4.0&#x27;, &#x27;Faker&#x27;: &#x27;40.1.2&#x27;, &#x27;asyncio&#x27;: &#x27;1.3.0&#x27;, &#x27;cov&#x27;: &#x27;7.0.0&#x27;, &#x27;json-report&#x27;: &#x27;1.5.0&#x27;, &#x27;metadata&#x27;: &#x27;3.1.1&#x27;}, &#x27;PLATFORM&#x27;: &#x27;linux/amd64&#x27;, &#x27;CI&#x27;: &#x27;true&#x27;}
+rootdir: /tmp/sm-a.JVq8dp/servicemate-v15
+configfile: pyproject.toml
+plugins: anyio-4.13.0, ddtrace-4.4.0, Faker-40.1.2, asyncio-1.3.0, cov-7.0.0, json-report-1.5.0, metadata-3.1.1
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 6 items
+
+tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[clubhouse.cancellation_fee] PASSED [ 16%]
+tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[clubhouse.security_deposit] PASSED [ 33%]
+tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[clubhouse.max_advance_days] PASSED [ 50%]
+tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[clubhouse.base_rent] PASSED [ 66%]
+tests/test_required_rules.py::test_missing_required_rule_rejected_at_startup[dues.late_fee_pct] PASSED [ 83%]
+tests/test_required_rules.py::test_empty_rule_catalog_rejected_at_startup PASSED [100%]
+
+============================== 6 passed in 0.21s ===============================</pre></details><details><summary>Patched code — entire suite</summary><pre>..........................                                               [100%]
+26 passed in 0.61s</pre></details><details><summary>Selected boundary/failure checks</summary><pre>....                                                                     [100%]
+4 passed, 14 deselected in 0.13s</pre></details><h3>Optional: reproduce red → green yourself (in a separate original snapshot)</h3><p>Use an untouched extraction of <code>A-initial-source.zip</code>, not the final ZIP. Activate your existing venv by absolute path or install dependencies there. Copy the patch from the final ZIP's <code>patches/</code> folder into Downloads.</p><button class="copy" onclick="copyNext(this)">Copy</button><pre>git apply --include=tests/test_required_rules.py ~/Downloads/ServiceMate-Person-A-Missing-Rule-Fix.patch
+python -m pytest -v tests/test_required_rules.py
+# Expected: 6 failed. Now apply the implementation:
+git apply --include=servicemate/rules/engine.py ~/Downloads/ServiceMate-Person-A-Missing-Rule-Fix.patch
+python -m pytest -v tests/test_required_rules.py
+# Expected: 6 passed.
+python -m pytest -q</pre><p>Keep the original snapshot separate; do not reverse patches in shared main or rewrite the historic 0.0.1 tag. The reference logs are in <code>evidence/person-a/</code>; capture your own screenshots and output on Prayogshala.</p></section><section id="video"><h2>6. Exact video script — 3 minutes 30 seconds</h2><p>Assignment Task 8 (pp. 6–7) requires actual commit/PR, one design decision, a component/test run, and a technical problem solved. The team video starts with the final app launching. Your segment is 01:00–04:30. Rehearse with two terminal windows or pretyped commands, and keep your own contribution PR open.</p><table><thead><tr><th>Time</th><th>Screen action</th><th>Suggested narration (adapt after your own verification)</th></tr></thead><tbody><tr><td>01:00–01:25 (25s)</td><td>Open milestone 0.0.1 and your actual fix PR; show the architecture.</td><td>I am Ajay, BITS ID 2025ab05261. My component provides the SQLite foundation and effective-dated rules for the apartment helpdesk. V15 requires the assistant to select policies according to the applicable date, so we cannot hardcode a cancellation fee in a prompt.</td></tr><tr><td>01:25–02:05 (40s)</td><td>Open seed_data.py and engine.py, highlight covers and resolve.</td><td>The rule_version table stores a policy ID, version, start and end dates and a JSON payload. We use half-open intervals: the start is inclusive and the end is exclusive. The resolver receives an explicit date, selects the applicable version and raises an exception rather than guessing. The database also scopes resident data by ID.</td></tr><tr><td>02:05–02:50 (45s)</td><td>Execute both foundation commands. Highlight 25% and 50%.</td><td>On October 31 the cancellation policy is version one, 25 percent. On November 1 the policy becomes version two, 50 percent. The deposit remains 3,000 because its change date is earlier. These outputs come from SQLite; only the session date changed. This foundation does not itself perform a booking.</td></tr><tr><td>02:50–03:20 (30s)</td><td>Show before-fix transcript and required-ID code.</td><td>Our original validation detected gaps and overlaps but missed an entirely absent rule because it only iterated existing IDs. I reviewed the AI-assisted correction: we declare five required policy IDs independently and report their set difference. This prevents an incomplete policy catalogue from being accepted at startup.</td></tr><tr><td>03:20–04:15 (55s)</td><td>Run python demo_required_rule.py, then pytest -v tests/test_required_rules.py; if time, pytest -q.</td><td>This demo uses a temporary synthetic database. After deleting both cancellation-fee versions, the old guard incorrectly passed. The corrected guard rejects the configuration explicitly. All six regression cases now pass, and the full foundation suite passes 26 tests. The new check does not alter rule percentages or the booking flow.</td></tr><tr><td>04:15–04:30 (15s)</td><td>Show test output and your actual PR review if available.</td><td>This is a fail-fast decision: it is safer to reject a broken policy configuration than discover it during a resident transaction. The rule resolver and database are reused by Person B’s tool and ReAct layer.</td></tr></tbody></table><p class="note">Do not say you authored the generated baseline or discovered/fixed the defect independently if you did not. Explain what you personally reproduced, reviewed, changed and tested; acknowledge AI assistance. Quote your own run counts if they differ.</p></section><section id="git"><h2>7. Integrate into the real team repository</h2><p>Use the supplied ZIP for isolated rehearsal. For the team submission, apply only the two-file patch to the current integrated branch; never copy the foundation snapshot over main. Existing milestone link: <a href="https://github.com/bits-conversationalAI-sem3/servicemate-v15/tree/0.0.1">0.0.1 — Person A</a>. The patch also passed <code>git apply --check</code> against the uploaded main plus the earlier final submission patch.</p><button class="copy" onclick="copyNext(this)">Copy</button><pre>git switch main
+git pull --ff-only origin main
+git switch -c fix/missing-required-rules
+git apply --check ~/Downloads/ServiceMate-Person-A-Missing-Rule-Fix.patch
+git apply ~/Downloads/ServiceMate-Person-A-Missing-Rule-Fix.patch
+python -m pytest -v tests/test_required_rules.py
+python -m pytest -q
+git diff
+git add servicemate/rules/engine.py tests/test_required_rules.py
+git commit -m &quot;Reject missing mandatory policy rules at startup&quot;
+git push -u origin fix/missing-required-rules</pre><p>If the patch is already applied or the repository has changed, inspect the diff rather than forcing it. The integrated suite count is not the foundation's 26. Review and run the actual team code after merging. Create a GitHub PR and have another member review it. Record the actual PR and commit links. The optional standalone demo is in the rehearsal ZIP; it need not be committed to main.</p></section><section id="record"><h2>8. Record actual issue — report and contribution evidence</h2><p><b>Suggested report text, after personal reproduction:</b></p><blockquote>Startup policy validation accepted an incomplete rule catalogue because it enumerated only existing rule IDs. The corrective change introduces an independent mandatory policy catalogue and detects missing rules before validating temporal intervals. The same six regression tests fail on the original code and pass after the fix. In the AI-assisted reference run, the foundation suite increased from 20 to 26 passing tests. The temporary fault-injection demo explicitly rejects a missing cancellation rule. This is a fail-fast improvement that leaves rule values and transaction semantics unchanged.</blockquote><p>Capture a screenshot of the failing original test output, successful rerun, live error and current-policy boundary output in BITS Prayogshala. Include raw logs, not edited reconstructions. Evidence in this pack is a separate reference run, not evidence of your own environment.</p><table><thead><tr><th>Contribution matrix field</th><th>Value / team action</th></tr></thead><tbody><tr><td>Name / BITS ID</td><td>Ajay / 2025ab05261</td></tr><tr><td>Original milestone</td><td><a href="https://github.com/bits-conversationalAI-sem3/servicemate-v15/tree/0.0.1">0.0.1</a></td></tr><tr><td>Component</td><td>Database, temporal policies and startup validation</td></tr><tr><td>Actual fix files</td><td>servicemate/rules/engine.py; tests/test_required_rules.py</td></tr><tr><td>Testing</td><td>Six missing-rule regressions; boundary, overlap, gap and resident isolation checks</td></tr><tr><td>Individual PR / commit</td><td>Add actual link after review and commit</td></tr><tr><td>Peer review</td><td>Review Pankaj’s evaluation reproducibility and temporal assertions; save real review link.</td></tr><tr><td>Video timestamp</td><td>01:00–04:30 planned; update to actual recording</td></tr><tr><td>AI disclosure</td><td>AI-assisted defect analysis, patch, regression tests and reference guide; record your own verification and modifications.</td></tr></tbody></table><h3>Viva questions</h3><p><b>Why not use the latest policy?</b> Historical/session-date questions need the version effective on that date, not simply the largest version number.</p><p><b>Why use a separate required-ID set?</b> The expected contract must not disappear when rows are deleted. Update it when introducing a new mandatory policy.</p><p><b>Why is startup rejection preferable?</b> Invalid policies can cause wrong charges or a later exception. Rejecting incomplete configuration prevents the application from serving requests with missing required rules.</p><p><b>What is not proven?</b> A's tests do not measure LLM accuracy or prove all final workflows. The check runs at startup, not continuously. Model comparison, team integration and final video evidence remain team responsibilities.</p></section></main><script>async function copyNext(b){try{await navigator.clipboard.writeText(b.nextElementSibling.textContent);b.textContent='Copied';}catch(e){let r=document.createRange();r.selectNodeContents(b.nextElementSibling);let s=window.getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected — copy manually';}}</script></body></html>

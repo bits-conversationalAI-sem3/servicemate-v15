@@ -1,0 +1,8 @@
+# Python 3.11+; no GPU, tokenizer/model download or paid API needed for stub.
+pydantic>=2.6,<3
+requests>=2.31,<3
+rich>=13.7,<16
+PyYAML>=6,<7
+python-dotenv>=1,<2
+pytest>=8,<10
+# Optional embedding retriever: install sentence-transformers separately.
