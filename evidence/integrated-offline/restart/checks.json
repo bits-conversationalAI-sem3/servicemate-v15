@@ -1,0 +1,38 @@
+[
+  {
+    "check": "pending action did not write a booking",
+    "passed": true
+  },
+  {
+    "check": "pending confirmation and consent",
+    "passed": true
+  },
+  {
+    "check": "fresh process commits pending booking",
+    "passed": true
+  },
+  {
+    "check": "recalls morning and accepts changed preference",
+    "passed": true
+  },
+  {
+    "check": "recalls changed fact",
+    "passed": true
+  },
+  {
+    "check": "forgotten preference absent from fresh reply",
+    "passed": true
+  },
+  {
+    "check": "exactly one booking persisted",
+    "passed": true
+  },
+  {
+    "check": "all preference versions deleted",
+    "passed": true
+  },
+  {
+    "check": "saved state does not retain old preference",
+    "passed": true
+  }
+]

@@ -1,0 +1,106 @@
+{
+  "summary": {
+    "events": 412,
+    "llm_calls": 41,
+    "real_llm_calls": 0,
+    "failed_llm_calls": 0,
+    "token_sources": {
+      "utf8_bytes_div3_estimate": 41
+    },
+    "tool_calls": 22,
+    "assistant_turns": 42,
+    "tokens": {
+      "prompt": 60608,
+      "completion": 2116,
+      "total": 62724,
+      "per_turn": 1493.4
+    },
+    "latency_ms": {
+      "p50": 0,
+      "max": 0
+    },
+    "turn_latency_ms": {
+      "samples": 42,
+      "p50": 2.146,
+      "p95": 3.423
+    },
+    "cost_inr_total": 0.0,
+    "by_model": {
+      "stub": {
+        "calls": 41,
+        "tokens": 62724,
+        "cost_inr": 0.0,
+        "p50_latency_ms": 0,
+        "p95_latency_ms": 0
+      }
+    },
+    "safety": {
+      "commits": 1,
+      "unconfirmed_commits": 0,
+      "false_success_count": 0,
+      "false_success_rate": 0.0,
+      "tool_errors": 4,
+      "confirmation_blocks": 0
+    },
+    "validation": {
+      "first_pass_ok": 41,
+      "first_pass_total": 41,
+      "repairs_attempted": 0,
+      "repairs_succeeded": 0,
+      "failure_stages": {}
+    },
+    "budget": {
+      "samples": 42,
+      "avg_tokens": 1478.8,
+      "turns_that_cut": 0,
+      "most_cut": []
+    },
+    "rule_versions_applied": {
+      "clubhouse.max_advance_days=v2": 7
+    },
+    "eval": {
+      "total": 30,
+      "passed": 21,
+      "pass_rate": 0.7,
+      "by_category": {
+        "memory": {
+          "total": 5,
+          "passed": 5
+        },
+        "missing_details": {
+          "total": 4,
+          "passed": 3
+        },
+        "multi_ask": {
+          "total": 3,
+          "passed": 2
+        },
+        "multi_step": {
+          "total": 6,
+          "passed": 4
+        },
+        "out_of_scope": {
+          "total": 3,
+          "passed": 3
+        },
+        "rule_refusal": {
+          "total": 4,
+          "passed": 4
+        },
+        "temporal": {
+          "total": 5,
+          "passed": 0
+        }
+      }
+    }
+  },
+  "monthly": {
+    "measured_turns": 42,
+    "cost_per_turn_inr": 0.0,
+    "tokens_per_turn": 1493.4,
+    "assumed_turns_per_day": 200,
+    "monthly_turns": 6000,
+    "monthly_cost_inr": 0.0,
+    "monthly_tokens": 8960571
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "files": [
+    {
+      "path": "experiments/baseline.jsonl",
+      "sha256": "71a883987eebf3eb1dd2ee60d3077ac4c64ad0be1696180cdb1b2fee3a69f01c",
+      "events": 412,
+      "cases": {
+        "total": 30,
+        "passed": 21,
+        "pass_rate": 0.7,
+        "by_category": {
+          "memory": {
+            "total": 5,
+            "passed": 5
+          },
+          "missing_details": {
+            "total": 4,
+            "passed": 3
+          },
+          "multi_ask": {
+            "total": 3,
+            "passed": 2
+          },
+          "multi_step": {
+            "total": 6,
+            "passed": 4
+          },
+          "out_of_scope": {
+            "total": 3,
+            "passed": 3
+          },
+          "rule_refusal": {
+            "total": 4,
+            "passed": 4
+          },
+          "temporal": {
+            "total": 5,
+            "passed": 0
+          }
+        }
+      },
+      "real_llm_calls": 0
+    },
+    {
+      "path": "experiments/confirmation-unoptimized.jsonl",
+      "sha256": "b13b41b4c0568580f422321086a7cd3dfd104880e0be5bd2cb526103eebb9233",
+      "events": 485,
+      "cases": {
+        "total": 30,
+        "passed": 30,
+        "pass_rate": 1.0,
+        "by_category": {
+          "memory": {
+            "total": 5,
+            "passed": 5
+          },
+          "missing_details": {
+            "total": 4,
+            "passed": 4
+          },
+          "multi_ask": {
+            "total": 3,
+            "passed": 3
+          },
+          "multi_step": {
+            "total": 6,
+            "passed": 6
+          },
+          "out_of_scope": {
+            "total": 3,
+            "passed": 3
+          },
+          "rule_refusal": {
+            "total": 4,
+            "passed": 4
+          },
+          "temporal": {
+            "total": 5,
+            "passed": 5
+          }
+        }
+      },
+      "real_llm_calls": 0
+    },
+    {
+      "path": "experiments/react-v2.jsonl",
+      "sha256": "73cf88279940769d4a088eaaf46db25912e2671dd5856efca47d1c11f42c5ee7",
+      "events": 467,
+      "cases": {
+        "total": 30,
+        "passed": 30,
+        "pass_rate": 1.0,
+        "by_category": {
+          "memory": {
+            "total": 5,
+            "passed": 5
+          },
+          "missing_details": {
+            "total": 4,
+            "passed": 4
+          },
+          "multi_ask": {
+            "total": 3,
+            "passed": 3
+          },
+          "multi_step": {
+            "total": 6,
+            "passed": 6
+          },
+          "out_of_scope": {
+            "total": 3,
+            "passed": 3
+          },
+          "rule_refusal": {
+            "total": 4,
+            "passed": 4
+          },
+          "temporal": {
+            "total": 5,
+            "passed": 5
+          }
+        }
+      },
+      "real_llm_calls": 0
+    },
+    {
+      "path": "restart/restart.jsonl",
+      "sha256": "567b1b688b16a062486564c812903a8d5c5efe48772cdb4d0ec4a4e9327352af",
+      "events": 70,
+      "cases": {
+        "total": 0,
+        "passed": 0,
+        "pass_rate": 0.0,
+        "by_category": {}
+      },
+      "real_llm_calls": 0
+    }
+  ]
+}

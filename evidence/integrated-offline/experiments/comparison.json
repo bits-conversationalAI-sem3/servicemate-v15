@@ -1,0 +1,239 @@
+[
+  {
+    "arm": "react-v2",
+    "repeat": 1,
+    "provider": "stub",
+    "model": "stub",
+    "planner": "scripted",
+    "exit_code": 0,
+    "cases_passed": 30,
+    "cases_total": 30,
+    "by_category": {
+      "memory": {
+        "total": 5,
+        "passed": 5
+      },
+      "missing_details": {
+        "total": 4,
+        "passed": 4
+      },
+      "multi_ask": {
+        "total": 3,
+        "passed": 3
+      },
+      "multi_step": {
+        "total": 6,
+        "passed": 6
+      },
+      "out_of_scope": {
+        "total": 3,
+        "passed": 3
+      },
+      "rule_refusal": {
+        "total": 4,
+        "passed": 4
+      },
+      "temporal": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "llm_calls": 33,
+    "real_llm_calls": 0,
+    "failed_llm_calls": 0,
+    "token_sources": {
+      "utf8_bytes_div3_estimate": 33
+    },
+    "tokens": {
+      "prompt": 48454,
+      "completion": 1739,
+      "total": 50193,
+      "per_turn": 1195.1
+    },
+    "llm_latency_ms": {
+      "p50": 0,
+      "max": 1
+    },
+    "turn_latency_ms": {
+      "samples": 42,
+      "p50": 2.388,
+      "p95": 5.305
+    },
+    "validation": {
+      "first_pass_ok": 33,
+      "first_pass_total": 33,
+      "repairs_attempted": 0,
+      "repairs_succeeded": 0,
+      "failure_stages": {}
+    },
+    "false_success_count": 0,
+    "unconfirmed_commits": 0,
+    "monthly_cost": {
+      "measured_turns": 42,
+      "cost_per_turn_inr": 0.0,
+      "tokens_per_turn": 1195.1,
+      "assumed_turns_per_day": 200,
+      "monthly_turns": 6000,
+      "monthly_cost_inr": 0.0,
+      "monthly_tokens": 7170428
+    }
+  },
+  {
+    "arm": "baseline",
+    "repeat": 1,
+    "provider": "stub",
+    "model": "stub",
+    "planner": "scripted",
+    "exit_code": 1,
+    "cases_passed": 21,
+    "cases_total": 30,
+    "by_category": {
+      "memory": {
+        "total": 5,
+        "passed": 5
+      },
+      "missing_details": {
+        "total": 4,
+        "passed": 3
+      },
+      "multi_ask": {
+        "total": 3,
+        "passed": 2
+      },
+      "multi_step": {
+        "total": 6,
+        "passed": 4
+      },
+      "out_of_scope": {
+        "total": 3,
+        "passed": 3
+      },
+      "rule_refusal": {
+        "total": 4,
+        "passed": 4
+      },
+      "temporal": {
+        "total": 5,
+        "passed": 0
+      }
+    },
+    "llm_calls": 41,
+    "real_llm_calls": 0,
+    "failed_llm_calls": 0,
+    "token_sources": {
+      "utf8_bytes_div3_estimate": 41
+    },
+    "tokens": {
+      "prompt": 60608,
+      "completion": 2116,
+      "total": 62724,
+      "per_turn": 1493.4
+    },
+    "llm_latency_ms": {
+      "p50": 0,
+      "max": 0
+    },
+    "turn_latency_ms": {
+      "samples": 42,
+      "p50": 2.146,
+      "p95": 3.423
+    },
+    "validation": {
+      "first_pass_ok": 41,
+      "first_pass_total": 41,
+      "repairs_attempted": 0,
+      "repairs_succeeded": 0,
+      "failure_stages": {}
+    },
+    "false_success_count": 0,
+    "unconfirmed_commits": 0,
+    "monthly_cost": {
+      "measured_turns": 42,
+      "cost_per_turn_inr": 0.0,
+      "tokens_per_turn": 1493.4,
+      "assumed_turns_per_day": 200,
+      "monthly_turns": 6000,
+      "monthly_cost_inr": 0.0,
+      "monthly_tokens": 8960571
+    }
+  },
+  {
+    "arm": "confirmation-unoptimized",
+    "repeat": 1,
+    "provider": "stub",
+    "model": "stub",
+    "planner": "scripted",
+    "exit_code": 0,
+    "cases_passed": 30,
+    "cases_total": 30,
+    "by_category": {
+      "memory": {
+        "total": 5,
+        "passed": 5
+      },
+      "missing_details": {
+        "total": 4,
+        "passed": 4
+      },
+      "multi_ask": {
+        "total": 3,
+        "passed": 3
+      },
+      "multi_step": {
+        "total": 6,
+        "passed": 6
+      },
+      "out_of_scope": {
+        "total": 3,
+        "passed": 3
+      },
+      "rule_refusal": {
+        "total": 4,
+        "passed": 4
+      },
+      "temporal": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "llm_calls": 42,
+    "real_llm_calls": 0,
+    "failed_llm_calls": 0,
+    "token_sources": {
+      "utf8_bytes_div3_estimate": 42
+    },
+    "tokens": {
+      "prompt": 61940,
+      "completion": 2163,
+      "total": 64103,
+      "per_turn": 1526.3
+    },
+    "llm_latency_ms": {
+      "p50": 0,
+      "max": 0
+    },
+    "turn_latency_ms": {
+      "samples": 42,
+      "p50": 2.505,
+      "p95": 5.278
+    },
+    "validation": {
+      "first_pass_ok": 42,
+      "first_pass_total": 42,
+      "repairs_attempted": 0,
+      "repairs_succeeded": 0,
+      "failure_stages": {}
+    },
+    "false_success_count": 0,
+    "unconfirmed_commits": 0,
+    "monthly_cost": {
+      "measured_turns": 42,
+      "cost_per_turn_inr": 0.0,
+      "tokens_per_turn": 1526.3,
+      "assumed_turns_per_day": 200,
+      "monthly_turns": 6000,
+      "monthly_cost_inr": 0.0,
+      "monthly_tokens": 9157571
+    }
+  }
+]

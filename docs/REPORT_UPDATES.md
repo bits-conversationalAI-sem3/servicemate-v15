@@ -65,3 +65,7 @@ Run both local models and actual v1/v2, temperature and optimization arms. Recor
 For Task 1(d), filter a case by session ID (e.g. `TEST-MS-01`) and turn; show `llm_call` token fields, `react_step` actions/observations, `tool_call` status, `assistant_turn` and `turn_timing`. The scripted planner/tool execution does not itself consume LLM tokens; response text is rendered deterministically. Do not invent model-token figures for those stages. For real planning tokens, run `--planner llm` separately.
 
 Quality review: see `docs/QUALITY_REVIEW.md`. Preserve reference raw events and the team's own final evidence. The final PDF and video are external deliverables and must be updated separately.
+
+## Final integration addendum
+
+The missing-required-rule guard adds six regressions (93 tests pass) and `demo_required_rule.py` safely injects a deleted cancellation rule in a temporary DB. `evidence/integrated-offline/` contains a fresh pytest transcript, failure demonstration, ReAct/baseline/confirmation comparison (30/30, 21/30, 30/30 respectively; estimated tokens unchanged at 50,193 versus 64,103), nine restart checks, and a four-log SHA-256 manifest. The earlier evidence directory remains unchanged (87 tests at that milestone). Use the integrated results for offline claims. No real Ollama inference was run in the packaging environment; insert measured team results before submitting. See `docs/PANKAJ_VIDEO_GUIDE.html` for exact commands and video narration.

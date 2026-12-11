@@ -89,7 +89,7 @@ flowchart TD
 
 ### V15 policy decision (assignment §5.2)
 
-Use the policy **effective on the session date** when answering current-policy queries and computing a new cancellation or late-fee estimate. Rule intervals are `[effective_from, effective_to)`. The historical amount already paid and the versions recorded when booking are retained for audit; the historical deposit is not repriced. Thus a booking made on 20 October for Rs 4,000 and cancelled on 5 November 2026 is charged Rs 2,000 (50%, v2), not Rs 1,000 (25%, v1). This changes the previous grandfathered-booking interpretation to match the explicit assignment wording. Invalid or ambiguous rule timelines fail closed.
+Use the policy **effective on the session date** when answering current-policy queries and computing a new cancellation or late-fee estimate. Rule intervals are `[effective_from, effective_to)`. The historical amount already paid and the versions recorded when booking are retained for audit; the historical deposit is not repriced. Thus a booking made on 20 October for Rs 4,000 and cancelled on 5 November 2026 is charged Rs 2,000 (50%, v2), not Rs 1,000 (25%, v1). This changes the previous grandfathered-booking interpretation to match the explicit assignment wording. Invalid or ambiguous rule timelines fail closed. Startup also rejects a missing mandatory rule ID or an empty policy catalogue (six regression tests).
 
 ## 4. Repeatable verification and demonstration
 
@@ -98,6 +98,7 @@ python -m pytest -q
 python -m servicemate.foundation_demo --date 2026-10-31
 python -m servicemate.foundation_demo --date 2026-11-01
 python -m servicemate.workflow_demo
+python demo_required_rule.py
 python demo.py --out evidence/team-demo-01
 python -m eval.restart_demo --out evidence/team-restart-01
 python -m eval.memory_experiment --log evidence/team-memory-01.jsonl
@@ -130,11 +131,11 @@ python -m eval.evidence_manifest evidence/team-real-01 --out evidence/team-real-
 
 ## 6. Verified reference evidence (offline only)
 
-The [reference evidence directory](evidence/reference-offline/) was generated from the patched code using the deterministic test double. It is retained for reproduction, not represented as member-authored runs or a real LLM benchmark. See [report update notes](docs/REPORT_UPDATES.md) for exact paths and figures.
+The original [reference evidence](evidence/reference-offline/) is preserved unchanged. After integrating the mandatory-rule guard, [integrated offline evidence](evidence/integrated-offline/) reproduces the key results and includes fresh tests, failure demonstration, three experiment arms and restart logs. Neither directory is member-authored or a real LLM benchmark. See [report update notes](docs/REPORT_UPDATES.md) for paths and figures.
 
 | Check | Result |
 |---|---:|
-| Python tests | 87/87 |
+| Python tests (integrated) | 93/93 |
 | Frozen ReAct workload | 30/30 |
 | Single-shot baseline | 21/30 |
 | Fresh-process memory replay | 9/9 |
@@ -142,7 +143,9 @@ The [reference evidence directory](evidence/reference-offline/) was generated fr
 | Confirmation optimization (estimated tokens) | 64,103 → 50,193 (21.70% reduction) |
 | Real-model benchmark | Not yet run in this environment |
 
-The legacy `eval/person_d_eval_results.*` files remain unchanged as historical milestone evidence. They are not the final report's source of truth. The latest reference figures supersede the earlier 81-test and 46,680-token figures. Your team should rerun the commands on the final tagged commit and report actual measurements.
+The legacy `eval/person_d_eval_results.*` files remain unchanged as historical milestone evidence. They are not the final report's source of truth. The integrated 93-test suite supersedes the earlier 87-test reference (and historical 81-test suite); use the latest 50,193-token offline figure, not 46,680. Your team should rerun the commands on the final tagged commit and report actual measurements.
+
+For Pankaj’s exact Ollama setup, smoke test, controlled experiment commands, results display and timed narration, see [Pankaj’s video guide](docs/PANKAJ_VIDEO_GUIDE.html). Use `python -m eval.show_comparison evidence/integrated-offline/experiments/comparison.json` for a compact offline results view, or point it at the real-run comparison file.
 
 ## 7. Team contribution and submission
 
