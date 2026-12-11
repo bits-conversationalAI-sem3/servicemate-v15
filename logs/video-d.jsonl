@@ -1,0 +1,2 @@
+{"ts": "2026-12-11T15:19:58.956+00:00", "run_id": "2104e347", "session_id": "S-f5be0e", "turn": 0, "event": "session_start", "resident_id": "[REDACTED]", "session_date": "2026-11-05", "model": "stub", "strategy": "window"}
+{"ts": "2026-12-11T15:21:00.396+00:00", "run_id": "1801aaff", "session_id": "S-677747", "turn": 0, "event": "session_start", "resident_id": "[REDACTED]", "session_date": "2026-11-05", "model": "stub", "strategy": "window"}
