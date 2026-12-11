@@ -1,0 +1,6 @@
+Running react-v2: stub
+react-v2: 30/30
+Running baseline: stub
+baseline: 21/30
+Running confirmation-unoptimized: stub
+confirmation-unoptimized: 30/30

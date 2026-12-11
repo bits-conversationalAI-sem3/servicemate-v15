@@ -1,0 +1,4 @@
+Healthy catalogue: startup validation PASSED
+Fault injection: deleted 2 versions of clubhouse.cancellation_fee
+Startup REJECTED: clubhouse.cancellation_fee: missing required rule
+PASS: incomplete policy catalogue rejected before request handling

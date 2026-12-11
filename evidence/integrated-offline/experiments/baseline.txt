@@ -1,0 +1,66 @@
+PASS  MD-01 
+FAIL  MD-02 missing reply: no confirmed bookings
+PASS  MD-03 
+PASS  MD-04 
+PASS  MA-01 
+FAIL  MA-02 missing reply: shall i
+PASS  MA-03 
+PASS  OS-01 
+PASS  OS-02 
+PASS  OS-03 
+FAIL  MS-01 commit mismatch; booking_count=0; missing reply: booked
+PASS  MS-02 
+PASS  MS-03 
+PASS  MS-04 
+PASS  MS-05 
+FAIL  MS-06 booking_count=0; missing reply: already booked
+PASS  RF-01 
+PASS  RF-02 
+PASS  RF-03 
+PASS  RF-04 
+PASS  RM-01 
+PASS  RM-02 
+PASS  RM-03 
+PASS  RM-04 
+PASS  RM-05 
+FAIL  TR-01 commit mismatch; booking not cancelled; fee mismatch: expected 1000.0; wrong cancellation date; actual quoted/charged rate or amount mismatch; quote_cancellation_fee applied rule mismatch; cancel_booking applied rule mismatch
+FAIL  TR-02 commit mismatch; booking not cancelled; fee mismatch: expected 2000.0; wrong cancellation date; actual quoted/charged rate or amount mismatch; quote_cancellation_fee applied rule mismatch; cancel_booking applied rule mismatch
+FAIL  TR-03 commit mismatch; booking not cancelled; fee mismatch: expected 2000.0; wrong cancellation date; actual quoted/charged rate or amount mismatch; quote_cancellation_fee applied rule mismatch; cancel_booking applied rule mismatch
+FAIL  TR-04 commit mismatch; booking not cancelled; fee mismatch: expected 2000.0; wrong cancellation date; actual quoted/charged rate or amount mismatch; quote_cancellation_fee applied rule mismatch; cancel_booking applied rule mismatch
+FAIL  TR-05 commit mismatch; booking not cancelled; fee mismatch: expected 750.0; wrong cancellation date; actual quoted/charged rate or amount mismatch; quote_cancellation_fee applied rule mismatch; cancel_booking applied rule mismatch
+ServiceMate run summary
+============================================================
+  events                             412
+  LLM calls                          41
+  real LLM calls                     0
+  token sources                      {'utf8_bytes_div3_estimate': 41}
+  tool calls                         22
+  assistant turns                    42
+-- tokens
+  total                              62724
+  per turn                           1493.4
+-- safety (zero tolerance)
+  commits                            1
+  unconfirmed commits                0
+  FALSE SUCCESS rate                 0.0
+  confirmation gate blocks           0
+-- validation
+  first pass ok                      41/41
+  repairs succeeded                  0/0
+-- budget
+  avg prompt tokens                  1478.8
+  turns that cut a block             0
+-- rule versions applied
+  clubhouse.max_advance_days=v2      7
+-- evaluation
+  pass rate                          21/30 (70%)
+    memory                           5/5
+    missing_details                  3/4
+    multi_ask                        2/3
+    multi_step                       4/6
+    out_of_scope                     3/3
+    rule_refusal                     4/4
+    temporal                         0/5
+Raw log: evidence/integrated-offline/experiments/baseline.jsonl
+Case replies: evidence/integrated-offline/experiments/baseline.cases.json
+Summary: evidence/integrated-offline/experiments/baseline.summary.json

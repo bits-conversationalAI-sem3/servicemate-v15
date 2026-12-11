@@ -24,13 +24,23 @@ from datetime import date
 
 OPEN_ENDED = date(9999, 12, 31)
 
+# Mandatory policy catalog: independent of the rows currently in SQLite.
+# Update this contract when a new mandatory business rule is introduced.
+REQUIRED_RULE_IDS = frozenset({
+    "clubhouse.cancellation_fee",
+    "clubhouse.security_deposit",
+    "clubhouse.max_advance_days",
+    "clubhouse.base_rent",
+    "dues.late_fee_pct",
+})
+
 
 class RuleNotEffective(Exception):
     """No version of this rule covers the governing date."""
 
 
 class RuleTimelineError(Exception):
-    """The seeded versions of a rule overlap or leave a gap."""
+    """The policy catalog is incomplete or a rule timeline is invalid."""
 
 
 @dataclass(frozen=True)
@@ -113,7 +123,7 @@ class RuleResolver:
 
     # ------------------------------------------------------------ validate
     def validate_timeline(self) -> list[str]:
-        """Check every rule for gaps and overlaps. Empty list means healthy."""
+        """Check required IDs and all stored timelines. Empty list means healthy."""
         problems: list[str] = []
         rule_ids = [
             r["rule_id"]
@@ -121,6 +131,8 @@ class RuleResolver:
                 "SELECT DISTINCT rule_id FROM rule_version ORDER BY rule_id"
             )
         ]
+        for missing_id in sorted(REQUIRED_RULE_IDS.difference(rule_ids)):
+            problems.append(f"{missing_id}: missing required rule")
         for rule_id in rule_ids:
             versions = self._versions(rule_id)
             for v in versions:
